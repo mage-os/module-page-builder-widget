@@ -104,8 +104,16 @@ define([
         _proto.processBlockData = function processBlockData(data) {
             // Only load if something changed
             if (data.content) {
-                if (typeof data.content_settings !== "undefined" && data.content_settings !== "") {
-                    let parsedData = JSON.parse(data.content_settings);
+                let parsedData = null;
+                if (typeof data.content_settings === "string" && data.content_settings !== "") {
+                    try {
+                        parsedData = JSON.parse(data.content_settings);
+                    } catch (e) {
+                        parsedData = null;
+                    }
+                }
+                // content_settings is missing (null) on widget elements written by hand or imported
+                if (parsedData && typeof parsedData === "object") {
                     if (parsedData.preview && parsedData.preview !== "") {
                         this.processRequest(parsedData, "preview");
                     } else {
