@@ -197,33 +197,22 @@ define([
         serializeElements: function (elements) {
             let result = {};
 
-            for (let i = 0; i < elements.length; i++) {
-                let element = elements[i],
-                    value;
+            // serializeArray() applies the browser's successful-controls rules: it skips controls
+            // disabled directly or through a fieldset, file/submit/button/reset/image inputs and
+            // unchecked checkboxes/radios, and expands a multiselect into one entry per option.
+            _.forEach($(elements).serializeArray(), function (field) {
+                if (/\[\]$/.test(field.name)) {
+                    let listKey = field.name.slice(0, -2);
 
-                if (element.disabled || !element.name || element.type === 'file'
-                    || element.type === 'submit' || element.type === 'button'
-                ) {
-                    continue;
-                }
-                if ((element.type === 'checkbox' || element.type === 'radio') && !element.checked) {
-                    continue;
-                }
-
-                value = $(element).val();
-
-                if (value === null || value === undefined) {
-                    continue;
-                }
-
-                if (/\[\]$/.test(element.name)) {
-                    let listKey = element.name.slice(0, -2);
-
-                    result[listKey] = (result[listKey] || []).concat(value);
+                    // A preceding scalar under the same key is replaced, never concatenated into.
+                    if (!Array.isArray(result[listKey])) {
+                        result[listKey] = [];
+                    }
+                    result[listKey].push(field.value);
                 } else {
-                    result[element.name] = value;
+                    result[field.name] = field.value;
                 }
-            }
+            });
 
             return result;
         },
