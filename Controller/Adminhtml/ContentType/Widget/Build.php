@@ -15,8 +15,8 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\ObjectManager\ConfigInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Template;
-use Magento\Widget\Block\BlockInterface;
 use MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewAssets;
 use Magento\Framework\App\ObjectManager;
 use Psr\Log\LoggerInterface;
@@ -82,10 +82,10 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             $params = $this->applyPreviewBlockArguments($widgetConfig, $params);
             $blockType = (string)($widgetConfig->getData('previewBlock') ?: $type);
             $widgetBlock = $this->layout->createBlock($blockType, 'widgetPreview', ['data' => $params]);
-            $this->applyPreviewTemplate($widgetConfig, $widgetBlock, $blockType, $widgetTemplate);
-            $this->addPreviewAssets($widgetConfig, $widgetBlock);
-
-            if ($this->isTemplateRenderable($widgetBlock)) {
+            if ($widgetBlock instanceof AbstractBlock
+                && $this->applyPreviewTemplate($widgetConfig, $widgetBlock, $blockType, $widgetTemplate)
+            ) {
+                $this->addPreviewAssets($widgetConfig, $widgetBlock);
                 $widgetPreview = $widgetBlock->toHtml();
             }
         } catch (\Throwable $e) {
@@ -144,38 +144,54 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
-     * Point the block at a preview template, if there is one that resolves
+     * Point the block at its admin preview template and tell whether the block can be previewed
+     *
+     * A template block is previewed only with a template selected for the preview, from previewTemplates
+     * or from the widget-preview/ convention, that resolves in the area it is rendered in: the template
+     * the block was constructed with is meant for the storefront, even when it also resolves in Admin.
+     * A layout block that is not a template block renders itself and is always previewed.
      */
     private function applyPreviewTemplate(
         DataObject $widgetConfig,
-        BlockInterface $widgetBlock,
+        AbstractBlock $widgetBlock,
         string $blockType,
         ?string $widgetTemplate
-    ): void {
-        foreach ((array)$widgetConfig->getData('previewTemplates') as $mainTemplate => $previewTemplate) {
-            if ($mainTemplate === $widgetTemplate) {
-                $widgetBlock->setTemplate($previewTemplate);
-
-                return;
-            }
+    ): bool {
+        if (!$widgetBlock instanceof Template) {
+            return true;
         }
 
-        if ($widgetTemplate === null || $widgetTemplate === '' || !$widgetBlock instanceof Template) {
-            return;
+        $previewTemplates = (array)$widgetConfig->getData('previewTemplates');
+        if ($widgetTemplate !== null && isset($previewTemplates[$widgetTemplate])) {
+            return $this->setResolvableTemplate($widgetBlock, (string)$previewTemplates[$widgetTemplate]);
+        }
+
+        if ($widgetTemplate === null || $widgetTemplate === '') {
+            return false;
         }
 
         $typePath = explode('\\', $blockType);
         if (!isset($typePath[1])) {
-            return;
+            return false;
         }
 
-        $moduleTemplate = $typePath[0] . '_' . $typePath[1] . '::widget-preview/' . $widgetTemplate;
-        if ($widgetBlock->getTemplateFile($moduleTemplate)) {
-            $widgetBlock->setTemplate($moduleTemplate);
-        }
+        return $this->setResolvableTemplate(
+            $widgetBlock,
+            $typePath[0] . '_' . $typePath[1] . '::widget-preview/' . $widgetTemplate
+        );
     }
 
-    private function addPreviewAssets(DataObject $widgetConfig, BlockInterface $widgetBlock): void
+    private function setResolvableTemplate(Template $widgetBlock, string $template): bool
+    {
+        if ($template === '' || !$widgetBlock->getTemplateFile($template)) {
+            return false;
+        }
+        $widgetBlock->setTemplate($template);
+
+        return true;
+    }
+
+    private function addPreviewAssets(DataObject $widgetConfig, AbstractBlock $widgetBlock): void
     {
         $previewData = ['template' => 'MageOS_PageBuilderWidget::preview-assets.phtml'];
         if ($widgetConfig->getData('previewCss')) {
@@ -185,18 +201,6 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             $previewData['js'] = $widgetConfig->getData('previewJs');
         }
         $widgetBlock->addChild('previewAssets', PreviewAssets::class, $previewData);
-    }
-
-    /**
-     * Whether the block has a template that resolves in the area it is rendered in
-     */
-    private function isTemplateRenderable(BlockInterface $widgetBlock): bool
-    {
-        if (!$widgetBlock instanceof Template) {
-            return true;
-        }
-
-        return (string)$widgetBlock->getTemplate() !== '' && (bool)$widgetBlock->getTemplateFile();
     }
 
     /**
