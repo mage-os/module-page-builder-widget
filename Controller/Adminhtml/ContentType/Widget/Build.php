@@ -212,27 +212,30 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
-     * Flatten option groups, so that a grouped source model cannot yield an array as fallback value
+     * Normalize the options the same way the admin select element renders them
+     *
+     * Option groups are flattened, so that a grouped source model cannot yield an array as fallback value,
+     * and a plain label entry keeps its array key as option value, as
+     * Magento\Framework\Data\Form\Element\Select::getElementHtml() does.
      *
      * @param array<mixed> $values
      * @return list<array<string, mixed>>
      */
     private function flattenSelectOptions(array $values): array
     {
-        $options = [];
-        foreach ($values as $option) {
-            if (!is_array($option) || !array_key_exists('value', $option)) {
+        $groups = [];
+        foreach ($values as $key => $option) {
+            if (!is_array($option)) {
+                $groups[] = [['value' => $key, 'label' => $option]];
                 continue;
             }
-            if (is_array($option['value'])) {
-                // phpcs:ignore Magento2.Performance.ForeachArrayMerge
-                $options = array_merge($options, $this->flattenSelectOptions($option['value']));
+            if (!array_key_exists('value', $option)) {
                 continue;
             }
-            $options[] = $option;
+            $groups[] = is_array($option['value']) ? $this->flattenSelectOptions($option['value']) : [$option];
         }
 
-        return $options;
+        return array_merge([], ...$groups);
     }
 
     /**
