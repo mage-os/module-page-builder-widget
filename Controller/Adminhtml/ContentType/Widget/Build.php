@@ -15,6 +15,11 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\ObjectManager\ConfigInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\AbstractBlock;
+use Magento\Framework\View\Element\Template;
+use MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewAssets;
+use Magento\Framework\App\ObjectManager;
+use Psr\Log\LoggerInterface;
 
 class Build extends \Magento\Backend\App\Action implements HttpPostActionInterface
 {
@@ -30,6 +35,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
      * @param ObjectManagerInterface $objectManager
      * @param Escaper $escaper
      */
+    private LoggerInterface $logger;
+
     public function __construct(
         protected Context $context,
         protected Widget $widget,
@@ -37,9 +44,11 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         protected LayoutInterface $layout,
         protected ObjectManagerInterface $objectManager,
         protected ConfigInterface $objectManagerConfig,
-        protected Escaper $escaper
+        protected Escaper $escaper,
+        ?LoggerInterface $logger = null
     ) {
         parent::__construct($context);
+        $this->logger = $logger ?? ObjectManager::getInstance()->get(LoggerInterface::class);
     }
 
     /**
@@ -58,7 +67,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
 
         $widgetDeclaration = $this->widget->getWidgetDeclaration($type, $params, true);
         $widgetData = $widgetDeclaration;
-        $widgetTemplate = $params["template"] ?? $widgetConfig["parameters"]["template"]["value"];
+        $templateParam = $widgetConfig["parameters"]["template"] ?? null;
+        $widgetTemplate = $params["template"] ?? ($templateParam["value"] ?? null);
 
         if (
             !$widgetConfig->getType()
@@ -66,55 +76,24 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             return $this->returnEmptyResult();
         }
 
+        $widgetPreview = null;
+
         try {
-            if ($widgetConfig->getData('previewBlockArguments')) {
-                foreach ($widgetConfig->getData('previewBlockArguments') as $key => $argument) {
-                    if ($argument["type"] === "object") {
-                        $allowedObject = $argument['value'];
-                        if (class_exists($allowedObject) || interface_exists($allowedObject)) {
-                            $params[$key] = $this->objectManager->get($argument["value"]);
-                        } else {
-                            $params[$key] = null;
-                        }
-                    } else {
-                        $params[$key] = $argument["value"];
-                    }
-                }
+            $params = $this->applyPreviewBlockArguments($widgetConfig, $params);
+            $blockType = (string)($widgetConfig->getData('previewBlock') ?: $type);
+            $widgetBlock = $this->layout->createBlock($blockType, 'widgetPreview', ['data' => $params]);
+            if ($widgetBlock instanceof AbstractBlock
+                && $this->applyPreviewTemplate($widgetConfig, $widgetBlock, $blockType, $widgetTemplate)
+            ) {
+                $this->addPreviewAssets($widgetConfig, $widgetBlock);
+                $widgetPreview = $widgetBlock->toHtml();
             }
-            if ($widgetConfig->getData('previewBlock')) {
-                $type = $widgetConfig->getData('previewBlock');
-            }
-
-            $widgetBlock = $this->layout->createBlock($type, 'widgetPreview', ['data' => $params]);
-            if ($widgetConfig->getData('previewTemplates')) {
-                foreach ($widgetConfig->getData('previewTemplates') as $mainTemplate => $previewTemplate) {
-                    if ($mainTemplate === $widgetTemplate) {
-                        $widgetBlock->setTemplate($previewTemplate);
-                    }
-                }
-            } else {
-                $typePath = explode('\\', $type);
-                $moduleTemplate = $typePath[0] . '_' . $typePath[1] . '::widget-preview/' . $widgetConfig["parameters"]["template"]["value"];
-                $widgetBlock->setTemplate($moduleTemplate);
-            }
-
-            $previewData = [
-                'template' => 'MageOS_PageBuilderWidget::preview-assets.phtml'
-            ];
-            if ($widgetConfig->getData('previewCss')) {
-                $previewData['css'] = $widgetConfig->getData('previewCss');
-            }
-            if ($widgetConfig->getData('previewJs')) {
-                $previewData['js'] = $widgetConfig->getData('previewJs');
-            }
-            $widgetBlock->addChild(
-                'previewAssets',
-                \MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewAssets::class,
-                $previewData
+        } catch (\Throwable $e) {
+            $widgetPreview = null;
+            $this->logger->warning(
+                'MageOS_PageBuilderWidget: unable to render the preview of widget ' . $type
+                . ': ' . $e->getMessage()
             );
-            $widgetPreview = $widgetBlock->toHtml();
-        } catch (\Exception $e) {
-            return $this->returnEmptyResult();
         }
 
 
@@ -139,6 +118,89 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             'widgetData' => null
         ]);
         return $result;
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    private function applyPreviewBlockArguments(DataObject $widgetConfig, array $params): array
+    {
+        foreach ((array)$widgetConfig->getData('previewBlockArguments') as $key => $argument) {
+            if (!is_array($argument) || !array_key_exists('value', $argument)) {
+                continue;
+            }
+            if (($argument['type'] ?? '') !== 'object') {
+                $params[$key] = $argument['value'];
+                continue;
+            }
+            $allowedObject = $argument['value'];
+            $params[$key] = class_exists($allowedObject) || interface_exists($allowedObject)
+                ? $this->objectManager->get($allowedObject)
+                : null;
+        }
+
+        return $params;
+    }
+
+    /**
+     * Point the block at its admin preview template and tell whether the block can be previewed
+     *
+     * A template block is previewed only with a template selected for the preview, from previewTemplates
+     * or from the widget-preview/ convention, that resolves in the area it is rendered in: the template
+     * the block was constructed with is meant for the storefront, even when it also resolves in Admin.
+     * A layout block that is not a template block renders itself and is always previewed.
+     */
+    private function applyPreviewTemplate(
+        DataObject $widgetConfig,
+        AbstractBlock $widgetBlock,
+        string $blockType,
+        ?string $widgetTemplate
+    ): bool {
+        if (!$widgetBlock instanceof Template) {
+            return true;
+        }
+
+        $previewTemplates = (array)$widgetConfig->getData('previewTemplates');
+        if ($widgetTemplate !== null && isset($previewTemplates[$widgetTemplate])) {
+            return $this->setResolvableTemplate($widgetBlock, (string)$previewTemplates[$widgetTemplate]);
+        }
+
+        if ($widgetTemplate === null || $widgetTemplate === '') {
+            return false;
+        }
+
+        $typePath = explode('\\', $blockType);
+        if (!isset($typePath[1])) {
+            return false;
+        }
+
+        return $this->setResolvableTemplate(
+            $widgetBlock,
+            $typePath[0] . '_' . $typePath[1] . '::widget-preview/' . $widgetTemplate
+        );
+    }
+
+    private function setResolvableTemplate(Template $widgetBlock, string $template): bool
+    {
+        if ($template === '' || !$widgetBlock->getTemplateFile($template)) {
+            return false;
+        }
+        $widgetBlock->setTemplate($template);
+
+        return true;
+    }
+
+    private function addPreviewAssets(DataObject $widgetConfig, AbstractBlock $widgetBlock): void
+    {
+        $previewData = ['template' => 'MageOS_PageBuilderWidget::preview-assets.phtml'];
+        if ($widgetConfig->getData('previewCss')) {
+            $previewData['css'] = $widgetConfig->getData('previewCss');
+        }
+        if ($widgetConfig->getData('previewJs')) {
+            $previewData['js'] = $widgetConfig->getData('previewJs');
+        }
+        $widgetBlock->addChild('previewAssets', PreviewAssets::class, $previewData);
     }
 
     /**
