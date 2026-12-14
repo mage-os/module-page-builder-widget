@@ -148,7 +148,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
      */
     public function sanitizeWidgetParams(array $params, DataObject $widgetConfig): array
     {
-        $paramsConfig = $widgetConfig->getData('parameters');
+        $paramsConfig = $widgetConfig->getData('parameters') ?? [];
         $paramKeys = array_keys($paramsConfig);
         foreach ($params as $key => $value) {
             if ($key === "pagebuilder_widget_directive") {
@@ -161,22 +161,15 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             if (!isset($paramsConfig[$key]) && $key === 'conditions') {
                 $paramsConfigKey = 'condition';
             }
+            if (!isset($paramsConfig[$paramsConfigKey])) {
+                unset($params[$key]);
+                continue;
+            }
             switch ($paramsConfig[$paramsConfigKey]->getType()) {
                 case 'select':
-                    $valueFound = false;
-                    foreach ($paramsConfig[$paramsConfigKey]['values'] as $valueKey => $valueData) {
-                        if ($value === $valueData['value']) {
-                            $valueFound = true;
-                            break;
-                        }
-                    }
-                    if (!$valueFound) {
-                        if (isset($paramsConfig[$paramsConfigKey]['source_model'])) {
-                            $paramsConfig[$paramsConfigKey]['values'] = $this->objectManager->get(
-                                $paramsConfig[$paramsConfigKey]['source_model']
-                            )->toOptionArray();
-                        }
-                        $params[$key] = $paramsConfig[$paramsConfigKey]['values'][0]['value'];
+                    $options = $this->getSelectOptions($paramsConfig[$paramsConfigKey]);
+                    if ($options !== [] && !$this->isAllowedSelectValue($value, $options)) {
+                        $params[$key] = $options[0]['value'];
                     }
                     break;
                 case 'text':
@@ -200,6 +193,68 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             }
         }
         return $params;
+    }
+
+    /**
+     * Collect the option values a select parameter allows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function getSelectOptions(DataObject $paramConfig): array
+    {
+        $values = $paramConfig->getData('values');
+        if (!is_array($values) || $values === []) {
+            $sourceModel = $paramConfig->getData('source_model');
+            $values = $sourceModel ? $this->objectManager->get($sourceModel)->toOptionArray() : [];
+        }
+
+        return $this->flattenSelectOptions(is_array($values) ? $values : []);
+    }
+
+    /**
+     * Normalize the options the same way the admin select element renders them
+     *
+     * Option groups are flattened, so that a grouped source model cannot yield an array as fallback value,
+     * and a plain label entry keeps its array key as option value, as
+     * Magento\Framework\Data\Form\Element\Select::getElementHtml() does.
+     *
+     * @param array<mixed> $values
+     * @return list<array<string, mixed>>
+     */
+    private function flattenSelectOptions(array $values): array
+    {
+        $groups = [];
+        foreach ($values as $key => $option) {
+            if (!is_array($option)) {
+                $groups[] = [['value' => $key, 'label' => $option]];
+                continue;
+            }
+            if (!array_key_exists('value', $option)) {
+                continue;
+            }
+            $groups[] = is_array($option['value']) ? $this->flattenSelectOptions($option['value']) : [$option];
+        }
+
+        return array_merge([], ...$groups);
+    }
+
+    /**
+     * Whether the posted value is one of the allowed option values
+     *
+     * @param list<array<string, mixed>> $options
+     */
+    private function isAllowedSelectValue(mixed $value, array $options): bool
+    {
+        if (!is_scalar($value)) {
+            return false;
+        }
+        foreach ($options as $option) {
+            if ((string)$option['value'] === (string)$value) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
