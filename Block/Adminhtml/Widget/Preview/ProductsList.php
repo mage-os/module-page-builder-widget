@@ -9,6 +9,7 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Catalog\ViewModel\Product\OptionsData;
+use Magento\CatalogWidget\Block\Product\ProductsList as CatalogProductsList;
 use Magento\CatalogWidget\Model\Rule;
 use Magento\Framework\App\Http\Context as HttpContext;
 use Magento\Framework\DataObject\IdentityInterface;
@@ -21,7 +22,7 @@ use Magento\Rule\Model\Condition\Sql\Builder as SqlBuilder;
 use Magento\Widget\Block\BlockInterface;
 use Magento\Widget\Helper\Conditions;
 
-class ProductsList extends \Magento\CatalogWidget\Block\Product\ProductsList implements BlockInterface, IdentityInterface
+class ProductsList extends CatalogProductsList implements BlockInterface, IdentityInterface
 {
 
     /**
@@ -29,6 +30,22 @@ class ProductsList extends \Magento\CatalogWidget\Block\Product\ProductsList imp
      */
     protected $reviewRenderer;
 
+    /**
+     * @param Context $context
+     * @param CollectionFactory $productCollectionFactory
+     * @param Visibility $catalogProductVisibility
+     * @param HttpContext $httpContext
+     * @param SqlBuilder $sqlBuilder
+     * @param Rule $rule
+     * @param Conditions $conditionsHelper
+     * @param ReviewRenderer $reviewRenderer
+     * @param array $data
+     * @param Json|null $json
+     * @param LayoutFactory|null $layoutFactory
+     * @param EncoderInterface|null $urlEncoder
+     * @param CategoryRepositoryInterface|null $categoryRepository
+     * @param OptionsData|null $optionsData
+     */
     public function __construct(
         Context $context,
         CollectionFactory $productCollectionFactory,
@@ -63,18 +80,28 @@ class ProductsList extends \Magento\CatalogWidget\Block\Product\ProductsList imp
         $this->reviewRenderer = $reviewRenderer;
     }
 
+    /**
+     * Do not vary the preview by storefront cache parameters.
+     *
+     * @return array
+     */
     public function getCacheKeyInfo(): array
     {
         return [];
     }
 
+    /**
+     * Leave the cache key empty for the uncached preview.
+     *
+     * @return string
+     */
     public function getCacheKey(): string
     {
         return '';
     }
 
     /**
-     * Load block html from cache storage
+     * Render the current widget configuration without using the block cache.
      *
      * @return string
      */
@@ -93,6 +120,8 @@ class ProductsList extends \Magento\CatalogWidget\Block\Product\ProductsList imp
     }
 
     /**
+     * Render the widget pager using the admin preview template.
+     *
      * @return string
      * @throws LocalizedException
      */
@@ -123,6 +152,8 @@ class ProductsList extends \Magento\CatalogWidget\Block\Product\ProductsList imp
     }
 
     /**
+     * Render the review summary using the preview renderer.
+     *
      * @param Product $product
      * @param string|bool $templateType
      * @param bool $displayIfNoReviews

@@ -10,13 +10,11 @@ class WidgetDataUrl implements ProviderInterface
 {
 
     /**
-     * BlockDataUrl constructor.
      * @param UrlInterface $urlBuilder
      */
     public function __construct(
         protected UrlInterface $urlBuilder
-    )
-    {
+    ) {
     }
 
     /**

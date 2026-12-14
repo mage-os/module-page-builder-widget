@@ -18,9 +18,9 @@ use Magento\Framework\Escaper;
 
 class Build extends \Magento\Backend\App\Action implements HttpPostActionInterface
 {
-    const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
+    public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
 
-    const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
+    public const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 
     /**
      * @param Context $context
@@ -28,6 +28,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
      * @param JsonFactory $jsonFactory
      * @param LayoutInterface $layout
      * @param ObjectManagerInterface $objectManager
+     * @param ConfigInterface $objectManagerConfig
      * @param Escaper $escaper
      */
     public function __construct(
@@ -43,6 +44,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Build the widget directive and its preview for the Page Builder stage.
+     *
      * @return ResponseInterface|Json|ResultInterface
      */
     public function execute()
@@ -60,9 +63,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         $widgetData = $widgetDeclaration;
         $widgetTemplate = $params["template"] ?? $widgetConfig["parameters"]["template"]["value"];
 
-        if (
-            !$widgetConfig->getType()
-        ) {
+        if (!$widgetConfig->getType()) {
             return $this->returnEmptyResult();
         }
 
@@ -94,7 +95,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                 }
             } else {
                 $typePath = explode('\\', $type);
-                $moduleTemplate = $typePath[0] . '_' . $typePath[1] . '::widget-preview/' . $widgetConfig["parameters"]["template"]["value"];
+                $moduleTemplate = $typePath[0] . '_' . $typePath[1] . '::widget-preview/'
+                    . $widgetConfig["parameters"]["template"]["value"];
                 $widgetBlock->setTemplate($moduleTemplate);
             }
 
@@ -117,7 +119,6 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             return $this->returnEmptyResult();
         }
 
-
         $result = $this->jsonFactory->create();
         $result->setData([
             'widgetDeclaration' => $widgetDeclaration,
@@ -128,6 +129,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Return an empty response when the widget cannot be rendered.
+     *
      * @return Json
      */
     private function returnEmptyResult(): Json
@@ -142,6 +145,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Sanitize submitted values according to the widget parameter definitions.
+     *
      * @param array $params
      * @param DataObject $widgetConfig
      * @return array
@@ -183,19 +188,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                     $params[$key] = $this->sanitizeStringValue($value);
                     break;
                 default:
-                    if (is_array($value)) {
-                        foreach ($value as $repeatableItemKey => $repeatableItemData) {
-                            if (is_array($repeatableItemData)) {
-                                foreach ($repeatableItemData as $repeatableItemDataKey => $repeatableItemDataValue) {
-                                    $repeatableItemData[$repeatableItemDataKey] = $this->sanitizeStringValue($repeatableItemDataValue);
-                                }
-                            }
-                            $value[$repeatableItemKey] = $repeatableItemData;
-                        }
-                        $params[$key] = $value;
-                    } else {
-                        $params[$key] = $this->sanitizeStringValue($value);
-                    }
+                    $params[$key] = is_array($value)
+                        ? $this->sanitizeRepeatableItems($value)
+                        : $this->sanitizeStringValue($value);
                     break;
             }
         }
@@ -203,6 +198,27 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Sanitize the fields in each repeatable row, preserving flat option lists.
+     *
+     * @param array $items
+     * @return array
+     */
+    private function sanitizeRepeatableItems(array $items): array
+    {
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            foreach ($item as $key => $value) {
+                $items[$index][$key] = $this->sanitizeStringValue($value);
+            }
+        }
+        return $items;
+    }
+
+    /**
+     * Check whether the class or virtual type resolves to a widget block.
+     *
      * @param mixed $type
      * @return bool
      */
@@ -223,6 +239,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Strip scripts and escape the remaining widget text.
+     *
      * @param mixed $value
      * @return string
      */
