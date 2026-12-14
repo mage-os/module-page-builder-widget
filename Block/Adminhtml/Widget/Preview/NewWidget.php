@@ -22,6 +22,15 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
      */
     protected $reviewRenderer;
 
+    /**
+     * @param Context $context
+     * @param CollectionFactory $productCollectionFactory
+     * @param Visibility $catalogProductVisibility
+     * @param HttpContext $httpContext
+     * @param ReviewRenderer $reviewRenderer
+     * @param array $data
+     * @param Json|null $serializer
+     */
     public function __construct(
         Context $context,
         CollectionFactory $productCollectionFactory,
@@ -44,6 +53,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Do not vary the preview by storefront cache parameters.
+     *
      * @return array
      */
     public function getCacheKeyInfo(): array
@@ -52,6 +63,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Leave the cache key empty for the uncached preview.
+     *
      * @return string
      */
     public function getCacheKey(): string
@@ -60,7 +73,7 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
-     * Load block html from cache storage
+     * Render the current widget configuration without using the block cache.
      *
      * @return string
      */
@@ -79,6 +92,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Render the widget pager using the admin preview template.
+     *
      * @return string
      * @throws LocalizedException
      */
@@ -109,6 +124,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Render the review summary using the preview renderer.
+     *
      * @param Product $product
      * @param string|bool $templateType
      * @param bool $displayIfNoReviews
