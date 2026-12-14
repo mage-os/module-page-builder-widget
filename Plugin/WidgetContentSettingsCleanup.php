@@ -6,6 +6,8 @@ namespace MageOS\PageBuilderWidget\Plugin;
 class WidgetContentSettingsCleanup
 {
     /**
+     * Remove editor-only settings from widget content on the storefront.
+     *
      * @param mixed $subject
      * @param string|null $result
      * @return string|null

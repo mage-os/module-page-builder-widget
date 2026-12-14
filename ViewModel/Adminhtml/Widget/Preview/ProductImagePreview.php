@@ -8,12 +8,17 @@ use Magento\Catalog\Helper\Image as ImageHelper;
 
 class ProductImagePreview
 {
+    /**
+     * @param ImageHelper $imageHelper
+     */
     public function __construct(
         protected ImageHelper $imageHelper
     ) {
     }
 
     /**
+     * Get the admin preview thumbnail URL.
+     *
      * @param Product $product
      * @return string
      */
