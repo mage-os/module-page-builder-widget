@@ -195,36 +195,26 @@ define([
         },
 
         serializeElements: function (elements) {
-            let options = {hash: true, submit: true},
-                key,
-                value,
-                submitted = false,
-                submit = options.submit,
-                accumulator,
-                initial;
+            let result = {};
 
-            if (options.hash) {
-                initial = {};
-                accumulator = function (result, key, value) {
-                    if (key in result) {
-                        if (!Object.isArray(result[key])) result[key] = [result[key]];
-                        result[key] = result[key].concat(value);
-                    } else result[key] = value;
-                    return result;
-                };
-            }
+            // serializeArray() applies the browser's successful-controls rules: it skips controls
+            // disabled directly or through a fieldset, file/submit/button/reset/image inputs and
+            // unchecked checkboxes/radios, and expands a multiselect into one entry per option.
+            _.forEach($(elements).serializeArray(), function (field) {
+                if (/\[\]$/.test(field.name)) {
+                    let listKey = field.name.slice(0, -2);
 
-            return elements.inject(initial, function (result, element) {
-                if (!element.disabled && element.name) {
-                    key = element.name;
-                    value = $('#' + $(element).attr('id')).val();
-                    if (value != null && element.type != 'file' && (element.type != 'submit' || (!submitted &&
-                        submit !== false && (!submit || key == submit) && (submitted = true)))) {
-                        result = accumulator(result, key, value);
+                    // A preceding scalar under the same key is replaced, never concatenated into.
+                    if (!Array.isArray(result[listKey])) {
+                        result[listKey] = [];
                     }
+                    result[listKey].push(field.value);
+                } else {
+                    result[field.name] = field.value;
                 }
-                return result;
             });
+
+            return result;
         },
 
         renderWidgetBuilder: function () {
