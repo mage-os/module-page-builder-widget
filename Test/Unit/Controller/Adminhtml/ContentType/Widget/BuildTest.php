@@ -165,10 +165,13 @@ class BuildTest extends TestCase
         $this->givenWidget([self::SELECTED_TEMPLATE => self::PREVIEW_TEMPLATE]);
         $block = $this->createStub(NewWidget::class);
         $block->method('getTemplateFile')->willReturn('/preview.phtml');
-        $block->method('toHtml')->willThrowException(new \TypeError('broken preview'));
+        $exception = new \TypeError('broken preview');
+        $block->method('toHtml')->willThrowException($exception);
         $this->layout->method('createBlock')->willReturn($block);
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('warning');
+        $logger->expects($this->once())
+            ->method('warning')
+            ->with($this->stringContains('broken preview'), ['exception' => $exception]);
 
         $this->executeController($logger);
 

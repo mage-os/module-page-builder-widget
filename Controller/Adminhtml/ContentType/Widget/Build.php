@@ -27,16 +27,18 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
 
     const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 
+    private LoggerInterface $logger;
+
     /**
      * @param Context $context
      * @param Widget $widget
      * @param JsonFactory $jsonFactory
      * @param LayoutInterface $layout
      * @param ObjectManagerInterface $objectManager
+     * @param ConfigInterface $objectManagerConfig
      * @param Escaper $escaper
+     * @param LoggerInterface|null $logger
      */
-    private LoggerInterface $logger;
-
     public function __construct(
         protected Context $context,
         protected Widget $widget,
@@ -92,7 +94,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             $widgetPreview = null;
             $this->logger->warning(
                 'MageOS_PageBuilderWidget: unable to render the preview of widget ' . $type
-                . ': ' . $e->getMessage()
+                . ': ' . $e->getMessage(),
+                ['exception' => $e]
             );
         }
 
