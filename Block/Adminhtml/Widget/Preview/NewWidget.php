@@ -31,6 +31,7 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
         array $data = [],
         ?Json $serializer = null
     ) {
+        $data['page_var_name'] ??= 'p';
         parent::__construct(
             $context,
             $productCollectionFactory,
