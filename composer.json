@@ -10,6 +10,12 @@
         "magento/module-widget": "*",
         "magento/module-page-builder": "^2.0"
     },
+    "repositories": [
+        {
+            "type": "composer",
+            "url": "https://mirror.mage-os.org"
+        }
+    ],
     "authors": [
         {
             "name": "Davide Lunardon",
@@ -23,5 +29,8 @@
         "psr-4": {
             "MageOS\\PageBuilderWidget\\": ""
         }
+    },
+    "config": {
+        "allow-plugins": false
     }
 }
