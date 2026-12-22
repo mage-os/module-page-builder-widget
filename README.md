@@ -158,6 +158,35 @@ $productImagePreview = $block->getData('viewModel');
     bin/magento setup:upgrade
     ```
 
+## 🧪 Running the JS tests
+
+The Jasmine specs live in `Test/Js/`, but Magento's Grunt runner only loads specs from `dev/tests/js/jasmine/tests/`, and this repository has no JS CI. Nothing runs them automatically, so run them by hand inside a Magento installation with the module installed:
+
+1. Set up Magento's frontend tooling once: copy `package.json.sample` to `package.json` and `Gruntfile.js.sample` to `Gruntfile.js`, then run `npm install`.
+
+2. Link the module specs into the core spec tree. Use `vendor/mage-os/module-page-builder-widget` in place of `app/code/MageOS/PageBuilderWidget` if you installed the module with composer:
+    ```
+    mkdir -p dev/tests/js/jasmine/tests/app/code/MageOS
+    ln -s "$PWD/app/code/MageOS/PageBuilderWidget/Test/Js" dev/tests/js/jasmine/tests/app/code/MageOS/PageBuilderWidget
+    ```
+
+3. Deploy the admin static content. The runner loads the module JS from `pub/static`:
+    ```
+    bin/magento setup:static-content:deploy -f --area adminhtml en_US
+    ```
+    After you change a JS file under `view/`, delete its copy under `pub/static/adminhtml/` and deploy again: the deploy does not overwrite a file that is already there.
+
+4. Run the specs against the `backend` theme:
+    ```
+    node_modules/.bin/grunt spec:backend --file=dev/tests/js/jasmine/tests/app/code/MageOS/PageBuilderWidget/adminhtml/js/form/element/widget-builder.test.js
+    ```
+    Leave out `--file` to run every spec of the theme.
+
+If the run hangs without any output, `grunt-contrib-jasmine` has fetched the latest `jasmine-core`, which ships a single `boot.js`, while Magento's spec runner template still loads the 5.x `boot0.js`/`boot1.js` pair. Pin Jasmine 5 in `Gruntfile.js`, inside the `spec` task, before `grunt.task.run(runner.getTasks())`:
+```
+grunt.config.set('jasmine.options.version', '5');
+```
+
 ## 🤝 Changelog
 
 Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
