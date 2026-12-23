@@ -45,6 +45,7 @@ class ProductsList extends \Magento\CatalogWidget\Block\Product\ProductsList imp
         ?CategoryRepositoryInterface $categoryRepository = null,
         ?OptionsData $optionsData = null
     ) {
+        $data['page_var_name'] ??= 'p';
         parent::__construct(
             $context,
             $productCollectionFactory,
