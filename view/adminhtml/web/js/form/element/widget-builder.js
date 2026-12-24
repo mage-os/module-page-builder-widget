@@ -217,11 +217,25 @@ define([
             return result;
         },
 
+        /**
+         * Read the saved widget settings. They are missing on widget elements written by hand or imported.
+         *
+         * @returns {Object}
+         */
+        getContentSettings: function () {
+            try {
+                return JSON.parse(registry.get(this.parentName + '.content_settings').value()) || {};
+            } catch (e) {
+                return {};
+            }
+        },
+
         renderWidgetBuilder: function () {
-            if (_.isEmpty(this.value())) {
+            let decodedValue = this.getContentSettings();
+
+            if (_.isEmpty(this.value()) || _.isEmpty(decodedValue.code)) {
                 this.renderWidgetSelect();
             } else {
-                let decodedValue = JSON.parse(registry.get(this.parentName + '.content_settings').value());
                 this.renderWidgetSelect(decodedValue.code);
                 $('body').trigger('processStart');
                 let requestData = $.extend(true, {}, this.requestData);
@@ -320,7 +334,7 @@ define([
                 let requestData = $.extend(true, {}, this.requestData);
                 requestData.data.widget = selectedWidget;
                 if (this.value() !== "") {
-                    let currentValue = JSON.parse(registry.get(this.parentName + '.content_settings').value());
+                    let currentValue = this.getContentSettings();
 
                     $('body').trigger('processStart');
                     if (currentValue["code"] !== widgetCode) {
