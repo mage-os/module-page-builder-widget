@@ -27,6 +27,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
 
     public const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 
+    /**
+     * @var LoggerInterface
+     */
     private LoggerInterface $logger;
 
     /**
@@ -125,8 +128,11 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
+     * Add the arguments configured in previewBlockArguments to the block parameters.
+     *
+     * @param DataObject $widgetConfig
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>
      */
     private function applyPreviewBlockArguments(DataObject $widgetConfig, array $params): array
     {
@@ -154,6 +160,12 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
      * or from the widget-preview/ convention, that resolves in the area it is rendered in: the template
      * the block was constructed with is meant for the storefront, even when it also resolves in Admin.
      * A layout block that is not a template block renders itself and is always previewed.
+     *
+     * @param DataObject $widgetConfig
+     * @param AbstractBlock $widgetBlock
+     * @param string $blockType
+     * @param string|null $widgetTemplate
+     * @return bool
      */
     private function applyPreviewTemplate(
         DataObject $widgetConfig,
@@ -185,6 +197,13 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         );
     }
 
+    /**
+     * Set the template when it resolves in the current area and tell whether it did.
+     *
+     * @param Template $widgetBlock
+     * @param string $template
+     * @return bool
+     */
     private function setResolvableTemplate(Template $widgetBlock, string $template): bool
     {
         if ($template === '' || !$widgetBlock->getTemplateFile($template)) {
@@ -195,6 +214,13 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         return true;
     }
 
+    /**
+     * Add the configured preview CSS and JavaScript as a child block.
+     *
+     * @param DataObject $widgetConfig
+     * @param AbstractBlock $widgetBlock
+     * @return void
+     */
     private function addPreviewAssets(DataObject $widgetConfig, AbstractBlock $widgetBlock): void
     {
         $previewData = ['template' => 'MageOS_PageBuilderWidget::preview-assets.phtml'];
@@ -256,6 +282,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     /**
      * Collect the option values a select parameter allows
      *
+     * @param DataObject $paramConfig
      * @return list<array<string, mixed>>
      */
     private function getSelectOptions(DataObject $paramConfig): array
@@ -299,7 +326,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     /**
      * Whether the posted value is one of the allowed option values
      *
-     * @param list<array<string, mixed>> $options
+     * @param mixed $value
+     * @param list<array<string,mixed>> $options
+     * @return bool
      */
     private function isAllowedSelectValue(mixed $value, array $options): bool
     {
