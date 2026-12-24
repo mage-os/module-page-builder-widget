@@ -24,7 +24,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-final class BuildTest extends TestCase
+class BuildTest extends TestCase
 {
     private const WIDGET_TYPE = NewWidget::class;
     private const DECLARATION = '{{widget type="Magento\\Catalog\\Block\\Product\\Widget\\NewWidget"}}';
@@ -44,12 +44,23 @@ final class BuildTest extends TestCase
      */
     private const MIXED_OPTIONS = ['summer' => 'Summer', ['value' => 'winter', 'label' => 'Winter']];
 
-    private Http&Stub $request;
-    private Widget&Stub $widget;
-    private LayoutInterface&Stub $layout;
-    private Context&Stub $context;
-    private JsonFactory&Stub $jsonFactory;
-    private Escaper&Stub $escaper;
+    /** @var Http&Stub */
+    private Http $request;
+
+    /** @var Widget&Stub */
+    private Widget $widget;
+
+    /** @var LayoutInterface&Stub */
+    private LayoutInterface $layout;
+
+    /** @var Context&Stub */
+    private Context $context;
+
+    /** @var JsonFactory&Stub */
+    private JsonFactory $jsonFactory;
+
+    /** @var Escaper&Stub */
+    private Escaper $escaper;
 
     /** @var array<string, mixed> */
     private array $jsonData = [];

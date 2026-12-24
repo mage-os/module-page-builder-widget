@@ -23,10 +23,13 @@ use Psr\Log\LoggerInterface;
 
 class Build extends \Magento\Backend\App\Action implements HttpPostActionInterface
 {
-    const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
+    public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
 
-    const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
+    public const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 
+    /**
+     * @var LoggerInterface
+     */
     private LoggerInterface $logger;
 
     /**
@@ -54,6 +57,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Build the widget directive and its preview for the Page Builder stage.
+     *
      * @return ResponseInterface|Json|ResultInterface
      */
     public function execute()
@@ -72,9 +77,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         $templateParam = $widgetConfig["parameters"]["template"] ?? null;
         $widgetTemplate = $params["template"] ?? ($templateParam["value"] ?? null);
 
-        if (
-            !$widgetConfig->getType()
-        ) {
+        if (!$widgetConfig->getType()) {
             return $this->returnEmptyResult();
         }
 
@@ -99,7 +102,6 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             );
         }
 
-
         $result = $this->jsonFactory->create();
         $result->setData([
             'widgetDeclaration' => $widgetDeclaration,
@@ -110,6 +112,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Return an empty response when the widget cannot be rendered.
+     *
      * @return Json
      */
     private function returnEmptyResult(): Json
@@ -124,8 +128,11 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
+     * Add the arguments configured in previewBlockArguments to the block parameters.
+     *
+     * @param DataObject $widgetConfig
+     * @param array<string,mixed> $params
+     * @return array<string,mixed>
      */
     private function applyPreviewBlockArguments(DataObject $widgetConfig, array $params): array
     {
@@ -153,6 +160,12 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
      * or from the widget-preview/ convention, that resolves in the area it is rendered in: the template
      * the block was constructed with is meant for the storefront, even when it also resolves in Admin.
      * A layout block that is not a template block renders itself and is always previewed.
+     *
+     * @param DataObject $widgetConfig
+     * @param AbstractBlock $widgetBlock
+     * @param string $blockType
+     * @param string|null $widgetTemplate
+     * @return bool
      */
     private function applyPreviewTemplate(
         DataObject $widgetConfig,
@@ -184,6 +197,13 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         );
     }
 
+    /**
+     * Set the template when it resolves in the current area and tell whether it did.
+     *
+     * @param Template $widgetBlock
+     * @param string $template
+     * @return bool
+     */
     private function setResolvableTemplate(Template $widgetBlock, string $template): bool
     {
         if ($template === '' || !$widgetBlock->getTemplateFile($template)) {
@@ -194,6 +214,13 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         return true;
     }
 
+    /**
+     * Add the configured preview CSS and JavaScript as a child block.
+     *
+     * @param DataObject $widgetConfig
+     * @param AbstractBlock $widgetBlock
+     * @return void
+     */
     private function addPreviewAssets(DataObject $widgetConfig, AbstractBlock $widgetBlock): void
     {
         $previewData = ['template' => 'MageOS_PageBuilderWidget::preview-assets.phtml'];
@@ -207,6 +234,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Sanitize submitted values according to the widget parameter definitions.
+     *
      * @param array $params
      * @param DataObject $widgetConfig
      * @return array
@@ -241,19 +270,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                     $params[$key] = $this->sanitizeStringValue($value);
                     break;
                 default:
-                    if (is_array($value)) {
-                        foreach ($value as $repeatableItemKey => $repeatableItemData) {
-                            if (is_array($repeatableItemData)) {
-                                foreach ($repeatableItemData as $repeatableItemDataKey => $repeatableItemDataValue) {
-                                    $repeatableItemData[$repeatableItemDataKey] = $this->sanitizeStringValue($repeatableItemDataValue);
-                                }
-                            }
-                            $value[$repeatableItemKey] = $repeatableItemData;
-                        }
-                        $params[$key] = $value;
-                    } else {
-                        $params[$key] = $this->sanitizeStringValue($value);
-                    }
+                    $params[$key] = is_array($value)
+                        ? $this->sanitizeRepeatableItems($value)
+                        : $this->sanitizeStringValue($value);
                     break;
             }
         }
@@ -263,6 +282,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     /**
      * Collect the option values a select parameter allows
      *
+     * @param DataObject $paramConfig
      * @return list<array<string, mixed>>
      */
     private function getSelectOptions(DataObject $paramConfig): array
@@ -306,7 +326,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     /**
      * Whether the posted value is one of the allowed option values
      *
-     * @param list<array<string, mixed>> $options
+     * @param mixed $value
+     * @param list<array<string,mixed>> $options
+     * @return bool
      */
     private function isAllowedSelectValue(mixed $value, array $options): bool
     {
@@ -323,6 +345,27 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Sanitize the fields in each repeatable row, preserving flat option lists.
+     *
+     * @param array $items
+     * @return array
+     */
+    private function sanitizeRepeatableItems(array $items): array
+    {
+        foreach ($items as $index => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            foreach ($item as $key => $value) {
+                $items[$index][$key] = $this->sanitizeStringValue($value);
+            }
+        }
+        return $items;
+    }
+
+    /**
+     * Check whether the class or virtual type resolves to a widget block.
+     *
      * @param mixed $type
      * @return bool
      */
@@ -343,6 +386,8 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
+     * Strip scripts and escape the remaining widget text.
+     *
      * @param mixed $value
      * @return string
      */

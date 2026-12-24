@@ -10,8 +10,15 @@ use Magento\Framework\View\Element\UiComponent\ContextInterface;
 
 class WidgetData extends \Magento\Ui\Component\Form\Field
 {
-    const HTML_ID_PLACEHOLDER = 'HTML_ID_PLACEHOLDER';
+    public const HTML_ID_PLACEHOLDER = 'HTML_ID_PLACEHOLDER';
 
+    /**
+     * @param ContextInterface $context
+     * @param UiComponentFactory $uiComponentFactory
+     * @param BackendUrlInterface $backendUrl
+     * @param array $components
+     * @param array $data
+     */
     public function __construct(
         ContextInterface $context,
         UiComponentFactory $uiComponentFactory,
@@ -23,6 +30,8 @@ class WidgetData extends \Magento\Ui\Component\Form\Field
     }
 
     /**
+     * Supply the widget chooser URL with a placeholder for the target element.
+     *
      * @return void
      * @throws LocalizedException
      */
