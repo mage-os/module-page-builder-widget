@@ -233,7 +233,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
             switch ($paramsConfig[$paramsConfigKey]->getType()) {
                 case 'select':
                     $options = $this->getSelectOptions($paramsConfig[$paramsConfigKey]);
-                    if ($options !== [] && !$this->isAllowedSelectValue($value, $options)) {
+                    if ($options === []) {
+                        $params[$key] = $this->sanitizeStringValue($value);
+                    } elseif (!$this->isAllowedSelectValue($value, $options)) {
                         $params[$key] = $options[0]['value'];
                     }
                     break;

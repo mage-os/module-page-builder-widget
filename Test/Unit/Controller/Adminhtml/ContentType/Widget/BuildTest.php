@@ -24,7 +24,7 @@ use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
-final class BuildTest extends TestCase
+class BuildTest extends TestCase
 {
     private const WIDGET_TYPE = NewWidget::class;
     private const DECLARATION = '{{widget type="Magento\\Catalog\\Block\\Product\\Widget\\NewWidget"}}';
@@ -207,6 +207,7 @@ final class BuildTest extends TestCase
     }
 
     /**
+     * @dataProvider sourceModelSelectProvider
      * @param array<mixed> $sourceOptions
      */
     #[DataProvider('sourceModelSelectProvider')]
@@ -272,6 +273,18 @@ final class BuildTest extends TestCase
         );
 
         self::assertSame('anything', $params['option']);
+    }
+
+    public function testSelectWithoutOptionsSanitizesThePostedValue(): void
+    {
+        $build = $this->createBuild([]);
+        $config = $this->createWidgetConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
+
+        self::assertSame(
+            'safe',
+            $build->sanitizeWidgetParams(['option' => '<script>alert(1)</script>safe'], $config)['option']
+        );
+        self::assertSame('', $build->sanitizeWidgetParams(['option' => ['a' => ['b' => '1']]], $config)['option']);
     }
 
     public function testUndeclaredParameterIsRemoved(): void
