@@ -87,10 +87,6 @@
                 name="viewModel"
                 xsi:type="object"
             >MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductImagePreview</argument>
-            <argument
-                name="productData"
-                xsi:type="object"
-            >MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductData</argument>
         </previewBlockArguments>
     </widget>
     <widget id="catalog_recently_viewed">
@@ -140,10 +136,6 @@
                 name="viewModel"
                 xsi:type="object"
             >MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductImagePreview</argument>
-            <argument
-                name="productData"
-                xsi:type="object"
-            >MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductData</argument>
         </previewBlockArguments>
     </widget>
 </widgets>

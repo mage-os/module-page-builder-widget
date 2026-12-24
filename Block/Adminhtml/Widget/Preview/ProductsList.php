@@ -12,6 +12,7 @@ use Magento\Catalog\ViewModel\Product\OptionsData;
 use Magento\CatalogWidget\Block\Product\ProductsList as CatalogProductsList;
 use Magento\CatalogWidget\Model\Rule;
 use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -21,6 +22,7 @@ use Magento\Framework\View\LayoutFactory;
 use Magento\Rule\Model\Condition\Sql\Builder as SqlBuilder;
 use Magento\Widget\Block\BlockInterface;
 use Magento\Widget\Helper\Conditions;
+use MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductData;
 
 class ProductsList extends CatalogProductsList implements BlockInterface, IdentityInterface
 {
@@ -45,6 +47,7 @@ class ProductsList extends CatalogProductsList implements BlockInterface, Identi
      * @param EncoderInterface|null $urlEncoder
      * @param CategoryRepositoryInterface|null $categoryRepository
      * @param OptionsData|null $optionsData
+     * @param ProductData|null $productData
      */
     public function __construct(
         Context $context,
@@ -60,9 +63,11 @@ class ProductsList extends CatalogProductsList implements BlockInterface, Identi
         ?LayoutFactory $layoutFactory = null,
         ?EncoderInterface $urlEncoder = null,
         ?CategoryRepositoryInterface $categoryRepository = null,
-        ?OptionsData $optionsData = null
+        ?OptionsData $optionsData = null,
+        ?ProductData $productData = null
     ) {
         $data['page_var_name'] ??= 'p';
+        $data['productData'] ??= $productData ?? ObjectManager::getInstance()->get(ProductData::class);
         parent::__construct(
             $context,
             $productCollectionFactory,

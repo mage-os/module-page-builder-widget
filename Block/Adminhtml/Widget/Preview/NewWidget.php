@@ -8,11 +8,13 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Widget\Block\BlockInterface;
+use MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductData;
 
 class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implements BlockInterface, IdentityInterface
 {
@@ -30,6 +32,7 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
      * @param ReviewRenderer $reviewRenderer
      * @param array $data
      * @param Json|null $serializer
+     * @param ProductData|null $productData
      */
     public function __construct(
         Context $context,
@@ -38,9 +41,11 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
         HttpContext $httpContext,
         ReviewRenderer $reviewRenderer,
         array $data = [],
-        ?Json $serializer = null
+        ?Json $serializer = null,
+        ?ProductData $productData = null
     ) {
         $data['page_var_name'] ??= 'p';
+        $data['productData'] ??= $productData ?? ObjectManager::getInstance()->get(ProductData::class);
         parent::__construct(
             $context,
             $productCollectionFactory,
