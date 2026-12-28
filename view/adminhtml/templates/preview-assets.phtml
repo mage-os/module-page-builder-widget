@@ -1,28 +1,20 @@
 <?php
 use MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewAssets;
-/** @var PreviewAssets $block */
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
 
-$blockJs = $block->getData('js');
+/** @var PreviewAssets $block */
+/** @var Escaper $escaper */
+/** @var SecureHtmlRenderer $secureRenderer */
+
+$css = $block->getData('css');
+$js = $block->getData('js');
 ?>
-<?php if (!empty($block->getData('css'))): ?>
-<link href="<?= $block->escapeUrl($block->getAssetUrl($block->getData('css'))); ?>" rel="stylesheet" type="text/css" media="all" />
+<?php if ($css): ?>
+    <link href="<?= $escaper->escapeUrl($block->getAssetUrl($css)) ?>" rel="stylesheet" type="text/css" media="all">
 <?php endif; ?>
-<?php $xMagentoInitJsScript = <<<script
-    {
-        "*": {
-            "$blockJs": {}
-        }
-    }
-script; ?>
-<?php $inlineScript = <<<script
-    require('mage/apply/main').apply();
-script; ?>
-<?php if (isset($secureRenderer) && $secureRenderer instanceof \Magento\Framework\View\Helper\SecureHtmlRenderer): ?>
-    <?php if(!empty($block->getData('js'))): ?>
-    <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/x-magento-init'], $xMagentoInitJsScript, false) ?>
-    <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/javascript'], $inlineScript, false) ?>
-    <?php else: ?>
-        <script type="text/x-magento-init"><?= $xMagentoInitJsScript ?></script>
-        <script type="text/javascript"><?= $inlineScript ?></script>
-    <?php endif;?>
+<?php if ($js): ?>
+    <?php $init = json_encode(['*' => [$js => (object)[]]], JSON_HEX_TAG | JSON_THROW_ON_ERROR); ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag('script', ['type' => 'text/x-magento-init'], $init, false) ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag('script', [], "require('mage/apply/main').apply();", false) ?>
 <?php endif; ?>

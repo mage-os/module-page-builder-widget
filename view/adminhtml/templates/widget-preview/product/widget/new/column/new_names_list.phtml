@@ -1,27 +1,32 @@
 <?php
-use \Magento\Catalog\Block\Product\Widget\NewWidget;
-/** @var NewWidget $block */
-// phpcs:disable Magento2.Templates.ThisInTemplate.FoundThis
+use Magento\Catalog\Block\Product\Widget\NewWidget;
+use Magento\Framework\Escaper;
+use MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductData;
+
+/**
+ * @var NewWidget $block
+ * @var Escaper $escaper
+ * @var ProductData $productData
+ */
+$productData = $block->getData('productData');
 ?>
-<?php if (($_products = $block->getProductCollection()) && $_products->getSize()) :?>
+<?php if (($_products = $block->getProductCollection()) && $_products->getSize()): ?>
     <?= $block->getChildHtml("previewAssets"); ?>
     <div class="block widget block-new-products-names">
         <div class="block-title">
-            <strong><?= $block->escapeHtml(__('New Products')) ?></strong>
+            <strong><?= $escaper->escapeHtml(__('New Products')) ?></strong>
         </div>
         <div class="block-content">
             <?php $suffix = $block->getNameInLayout(); ?>
-            <ol id="widget-new-products-<?= $block->escapeHtmlAttr($suffix) ?>"
+            <ol id="widget-new-products-<?= $escaper->escapeHtmlAttr($suffix) ?>"
                 class="product-items product-items-names">
-                <?php foreach ($_products->getItems() as $_product) :?>
+                <?php foreach ($_products->getItems() as $_product): ?>
                     <li class="product-item">
                         <strong class="product-item-name">
-                            <a href="<?= $block->escapeUrl($_product->getProductUrl()) ?>"
-                               title="<?= /* @noEscape */ $block->stripTags($_product->getName(), null, true) ?>)"
+                            <a href="<?= $escaper->escapeUrl($_product->getProductUrl()) ?>"
+                               title="<?= $escaper->escapeHtmlAttr($_product->getName()) ?>"
                                class="product-item-link">
-                                <?= /* @noEscape */ $this->helper(
-                                    Magento\Catalog\Helper\Output::class
-                                )->productAttribute($_product, $_product->getName(), 'name') ?>
+                                <?= $productData->getNameHtml($_product) ?>
                             </a>
                         </strong>
                     </li>

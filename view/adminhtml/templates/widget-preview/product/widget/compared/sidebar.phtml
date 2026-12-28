@@ -1,1 +1,6 @@
-<h3><?= __('Widget preview not available, consider to develop a new one using your own PreviewTemplate.'); ?></h3>
+<?php
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<h3><?= $escaper->escapeHtml(
+    __('Widget preview not available, consider to develop a new one using your own PreviewTemplate.')
+) ?></h3>

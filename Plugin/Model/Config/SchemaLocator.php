@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Plugin\Model\Config;
 
 use Magento\Framework\Config\SchemaLocatorInterface;
+use Magento\Framework\Module\Dir;
 use Magento\Framework\Module\Dir\Reader;
 
 class SchemaLocator
@@ -28,7 +29,7 @@ class SchemaLocator
     public function __construct(
         Reader $moduleReader
     ) {
-        $etcDir = $moduleReader->getModuleDir(\Magento\Framework\Module\Dir::MODULE_ETC_DIR, 'MageOS_PageBuilderWidget');
+        $etcDir = $moduleReader->getModuleDir(Dir::MODULE_ETC_DIR, 'MageOS_PageBuilderWidget');
         $this->_schema = $etcDir . '/widget.xsd';
         $this->_perFileSchema = $etcDir . '/widget_file.xsd';
     }
@@ -43,8 +44,7 @@ class SchemaLocator
     public function afterGetSchema(
         SchemaLocatorInterface $subject,
         ?string $result
-    ): ?string
-    {
+    ): ?string {
         return $this->_schema;
     }
 
@@ -58,8 +58,7 @@ class SchemaLocator
     public function afterGetPerFileSchema(
         SchemaLocatorInterface $subject,
         ?string $result
-    ): ?string
-    {
+    ): ?string {
         return $this->_perFileSchema;
     }
 }

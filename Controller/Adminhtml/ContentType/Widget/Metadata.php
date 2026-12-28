@@ -13,7 +13,7 @@ class Metadata extends \Magento\Backend\App\AbstractAction
     /**
      * {@inheritdoc}
      */
-    const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
+    public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
 
     /**
      * @param WidgetFactory $widgetFactory
@@ -28,6 +28,11 @@ class Metadata extends \Magento\Backend\App\AbstractAction
         parent::__construct($context);
     }
 
+    /**
+     * Return the widget options for the Page Builder chooser.
+     *
+     * @return \Magento\Framework\Controller\Result\Json
+     */
     public function execute()
     {
         $widgetChooserConfig = $this->getAvailableWidgets();

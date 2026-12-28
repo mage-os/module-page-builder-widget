@@ -6,7 +6,7 @@ namespace MageOS\PageBuilderWidget\Block\Adminhtml\Widget\Preview;
 use Magento\Catalog\Block\Product\ReviewRendererInterface;
 
 /**
- * Review renderer
+ * Use admin preview templates for full and short review summaries.
  */
 class ReviewRenderer extends \Magento\Review\Block\Product\ReviewRenderer implements ReviewRendererInterface
 {

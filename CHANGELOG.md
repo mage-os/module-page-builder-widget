@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+# Unreleased
+### Changed
+- The product preview templates read their product data from the new `ProductData` view model. The `ProductsList` and `NewWidget` preview blocks provide it, so widgets that reuse them need no change. A custom preview block that doesn't extend either of them must pass it as `productData` in `previewBlockArguments`
+- Previews without a `previewJs` node no longer load an empty component or run `mage/apply/main`. If your preview template has its own `data-mage-init`, declare the component in `previewJs` instead
+### Fixed
+- Fix the errors and warnings reported by the Magento2 coding standard
+
 # 1.5.0 - 2026-05-14
 ### Added
 - Declare PHP 8.5 compatibility in composer.json (now explicitly supports PHP 8.1 through 8.5)

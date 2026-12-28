@@ -8,11 +8,13 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Widget\Block\BlockInterface;
+use MageOS\PageBuilderWidget\ViewModel\Adminhtml\Widget\Preview\ProductData;
 
 class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implements BlockInterface, IdentityInterface
 {
@@ -22,6 +24,16 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
      */
     protected $reviewRenderer;
 
+    /**
+     * @param Context $context
+     * @param CollectionFactory $productCollectionFactory
+     * @param Visibility $catalogProductVisibility
+     * @param HttpContext $httpContext
+     * @param ReviewRenderer $reviewRenderer
+     * @param array $data
+     * @param Json|null $serializer
+     * @param ProductData|null $productData
+     */
     public function __construct(
         Context $context,
         CollectionFactory $productCollectionFactory,
@@ -29,9 +41,11 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
         HttpContext $httpContext,
         ReviewRenderer $reviewRenderer,
         array $data = [],
-        ?Json $serializer = null
+        ?Json $serializer = null,
+        ?ProductData $productData = null
     ) {
         $data['page_var_name'] ??= 'p';
+        $data['productData'] ??= $productData ?? ObjectManager::getInstance()->get(ProductData::class);
         parent::__construct(
             $context,
             $productCollectionFactory,
@@ -44,6 +58,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Do not vary the preview by storefront cache parameters.
+     *
      * @return array
      */
     public function getCacheKeyInfo(): array
@@ -52,6 +68,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Leave the cache key empty for the uncached preview.
+     *
      * @return string
      */
     public function getCacheKey(): string
@@ -60,7 +78,7 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
-     * Load block html from cache storage
+     * Render the current widget configuration without using the block cache.
      *
      * @return string
      */
@@ -79,6 +97,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Render the widget pager using the admin preview template.
+     *
      * @return string
      * @throws LocalizedException
      */
@@ -109,6 +129,8 @@ class NewWidget extends \Magento\Catalog\Block\Product\Widget\NewWidget implemen
     }
 
     /**
+     * Render the review summary using the preview renderer.
+     *
      * @param Product $product
      * @param string|bool $templateType
      * @param bool $displayIfNoReviews
