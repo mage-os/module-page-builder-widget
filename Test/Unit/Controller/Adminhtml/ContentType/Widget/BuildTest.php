@@ -218,6 +218,7 @@ class BuildTest extends TestCase
     }
 
     /**
+     * @dataProvider sourceModelSelectProvider
      * @param array<mixed> $sourceOptions
      */
     #[DataProvider('sourceModelSelectProvider')]
@@ -283,6 +284,18 @@ class BuildTest extends TestCase
         );
 
         self::assertSame('anything', $params['option']);
+    }
+
+    public function testSelectWithoutOptionsSanitizesThePostedValue(): void
+    {
+        $build = $this->createBuild([]);
+        $config = $this->createWidgetConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
+
+        self::assertSame(
+            'safe',
+            $build->sanitizeWidgetParams(['option' => '<script>alert(1)</script>safe'], $config)['option']
+        );
+        self::assertSame('', $build->sanitizeWidgetParams(['option' => ['a' => ['b' => '1']]], $config)['option']);
     }
 
     public function testUndeclaredParameterIsRemoved(): void
