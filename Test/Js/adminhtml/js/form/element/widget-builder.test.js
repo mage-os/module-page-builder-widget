@@ -18,6 +18,9 @@ define([
                 }
             },
             serializeElements,
+            widgetBuilder,
+            registry,
+            ajax,
             $form;
 
         /**
@@ -34,8 +37,15 @@ define([
 
         beforeAll(function (done) {
             injector.mock(mocks);
-            injector.require(['MageOS_PageBuilderWidget/js/form/element/widget-builder'], function (WidgetBuilder) {
+            injector.require([
+                'MageOS_PageBuilderWidget/js/form/element/widget-builder',
+                'uiRegistry',
+                'jquery'
+            ], function (WidgetBuilder, uiRegistry, jQuery) {
                 serializeElements = WidgetBuilder.prototype.serializeElements;
+                widgetBuilder = WidgetBuilder.prototype;
+                registry = uiRegistry;
+                ajax = jQuery;
                 done();
             });
         });
@@ -51,6 +61,59 @@ define([
 
         afterEach(function () {
             $form.remove();
+        });
+
+        describe('"renderWidgetBuilder" method', function () {
+            var form;
+
+            /**
+             * Open the form of a saved widget with the given content_settings value.
+             *
+             * @param {*} contentSettings
+             */
+            function open(contentSettings) {
+                registry.set('widget_form.content_settings', {
+                    value: function () {
+                        return contentSettings;
+                    }
+                });
+                form = {
+                    parentName: 'widget_form',
+                    requestData: {
+                        data: {}
+                    },
+                    value: function () {
+                        return '{{widget type="Vendor\\Module\\Block\\Widget"}}';
+                    },
+                    getContentSettings: widgetBuilder.getContentSettings,
+                    renderWidgetSelect: jasmine.createSpy('renderWidgetSelect')
+                };
+                widgetBuilder.renderWidgetBuilder.call(form);
+            }
+
+            beforeEach(function () {
+                spyOn(ajax, 'ajax').and.returnValue(ajax.Deferred());
+            });
+
+            afterEach(function () {
+                registry.remove('widget_form.content_settings');
+            });
+
+            [undefined, null, '', 'null', '{"code":"new_pro', '{}'].forEach(function (contentSettings) {
+                it('Offers the widget list for content_settings ' + JSON.stringify(contentSettings), function () {
+                    open(contentSettings);
+
+                    expect(form.renderWidgetSelect).toHaveBeenCalledWith();
+                    expect(ajax.ajax).not.toHaveBeenCalled();
+                });
+            });
+
+            it('Loads the saved widget when content_settings is valid', function () {
+                open('{"code":"new_products","data":"{\\"values\\":{}}"}');
+
+                expect(form.renderWidgetSelect).toHaveBeenCalledWith('new_products');
+                expect(ajax.ajax.calls.mostRecent().args[1].data.widget).toBe('{"values":{}}');
+            });
         });
 
         describe('"serializeElements" method', function () {
