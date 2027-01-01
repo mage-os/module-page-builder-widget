@@ -6,8 +6,8 @@ namespace MageOS\PageBuilderWidget\Test\Integration\Controller\Preview;
 use Laminas\Http\Headers;
 use MageOS\PageBuilderWidget\Model\Preview\RequestSigner;
 use MageOS\PageBuilderWidget\Model\Preview\ResponseParser;
+use MageOS\PageBuilderWidget\Test\Integration\Fixture\CmsBlock;
 use Magento\Cms\Api\Data\BlockInterface;
-use Magento\Cms\Test\Fixture\Block as BlockFixture;
 use Magento\Framework\App\Cache\StateInterface as CacheState;
 use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\Response\Http as HttpResponse;
@@ -34,7 +34,7 @@ class RenderTest extends AbstractController
     /**
      * Test a request signed by the admin is rendered as a storefront page with the widgets
      */
-    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    #[DataFixture(CmsBlock::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
     public function testASignedRequestRendersTheWidgets(): void
     {
         $body = $this->body($this->blockDirective());
@@ -58,7 +58,7 @@ class RenderTest extends AbstractController
         DbIsolation(false),
         DataFixture(StoreFixture::class, ['code' => 'pbw_italian'], 'store'),
         ConfigFixture('general/locale/code', 'it_IT', 'store', 'pbw_italian'),
-        DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')
+        DataFixture(CmsBlock::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')
     ]
     public function testASwitchedStoreViewIsRenderedInItsLanguage(): void
     {
@@ -75,7 +75,7 @@ class RenderTest extends AbstractController
     /**
      * Test the preview doesn't share the block cache with the storefront; a refused request doesn't switch it off
      */
-    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    #[DataFixture(CmsBlock::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
     public function testThePreviewDoesNotUseTheBlockCache(): void
     {
         $cacheState = $this->get(CacheState::class);
@@ -97,7 +97,7 @@ class RenderTest extends AbstractController
     /**
      * Test a widget that fails is reported as an error, and the widgets after it are rendered
      */
-    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    #[DataFixture(CmsBlock::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
     public function testAFailingWidgetIsReportedAsAnError(): void
     {
         $directive = $this->blockDirective();
@@ -120,7 +120,7 @@ class RenderTest extends AbstractController
     /**
      * Test a custom theme that was deleted is replaced by the theme of the store view
      */
-    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    #[DataFixture(CmsBlock::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
     public function testADeletedThemeIsReplacedByTheThemeOfTheStoreView(): void
     {
         $body = $this->body($this->blockDirective(), 1, 999999);
@@ -133,7 +133,7 @@ class RenderTest extends AbstractController
     /**
      * Test a request without a signature is refused
      */
-    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    #[DataFixture(CmsBlock::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
     public function testAnUnsignedRequestIsRefused(): void
     {
         $this->post($this->body($this->blockDirective()), '');
@@ -145,7 +145,7 @@ class RenderTest extends AbstractController
     /**
      * Test a signed request whose body was changed is refused
      */
-    #[DataFixture(BlockFixture::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
+    #[DataFixture(CmsBlock::class, ['content' => '<p>Preview of the fixture block</p>'], 'block')]
     public function testAChangedRequestIsRefused(): void
     {
         $body = $this->body($this->blockDirective());
