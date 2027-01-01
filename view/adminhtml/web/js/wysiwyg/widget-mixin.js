@@ -3,12 +3,15 @@
  *
  * Magento's dialog reads each value up to the next double quote. Page Builder writes the quotes of a value as `\"`
  * while the content is edited, so a value with a quote was cut there, and saving the dialog stored the rest of it lost.
- * Values that are url-encoded in the directive (see Plugin\EncodeWidgetDirectiveValues) are decoded as the directive
- * parser does, so the form shows them as entered and they are not encoded again on save.
+ * Values that are url-encoded in the directive (see Plugin\EncodeWidgetDirectiveValues) are decoded, so the form shows
+ * them as entered and they are not encoded again on save.
  *
  * It also shows a loader while the options of a widget are loaded.
  */
-define(['mage/translate'], function ($t) {
+define([
+    'mage/translate',
+    'MageOS_PageBuilderWidget/js/wysiwyg/directive-value'
+], function ($t, readDirectiveValue) {
     'use strict';
 
     var VALUE = /([a-z0-9_]+)\s*=\s*"((?:\\.|[^"\\])*)"/gi;
@@ -19,18 +22,7 @@ define(['mage/translate'], function ($t) {
      */
     function decodeValue(value) {
         // Page Builder's escaping of an encoded quote while the content is edited
-        value = value.replace(/\\+"/g, '&quot;');
-
-        if (value.indexOf('%') !== -1) {
-            try {
-                value = decodeURIComponent(value);
-            } catch (e) {
-                // not url-encoded: the value as it is
-            }
-        }
-
-        // as the plugin writes a backslash and a "$" at the start
-        return value.replace(/\\\\/g, '\\').replace(/^&#36;/, '$');
+        return readDirectiveValue(value.replace(/\\+"/g, '&quot;'));
     }
 
     /**

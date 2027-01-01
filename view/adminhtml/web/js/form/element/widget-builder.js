@@ -11,8 +11,9 @@ define([
     'Magento_Ui/js/form/element/abstract',
     'Magento_PageBuilder/js/config',
     'mage/translate',
-    'mage/utils/objects'
-], function ($, _, Abstract, Config, $t, objectUtils) {
+    'mage/utils/objects',
+    'MageOS_PageBuilderWidget/js/wysiwyg/directive-value'
+], function ($, _, Abstract, Config, $t, objectUtils, readDirectiveValue) {
     'use strict';
 
     return Abstract.extend({
@@ -271,35 +272,16 @@ define([
         parseDirective: function (directive) {
             var regex = /(\w+)="([^"]*)"/g,
                 result = {widget_type: '', values: {}},
+                // version 1.x wrote this parameter into every directive, and stored the values as entered
+                isLegacy = / pagebuilder_widget_directive="/.test(directive || ''),
                 match;
 
             while ((match = regex.exec(directive || '')) !== null) {
-                result.values[match[1]] = this.decodeDirectiveValue(match[2]);
+                result.values[match[1]] = readDirectiveValue(match[2], isLegacy);
             }
-            result.widget_type = result.values.type || '';
+            result.widget_type = (result.values.type || '').replace(/\\\\/g, '\\');
 
             return result;
-        },
-
-        /**
-         * A parameter value read back from the widget directive. Magento url-encodes values that contain reserved
-         * characters ({ or }) and its directive parser url-decodes every parameter, so the form must do the same to show
-         * the value as it was entered.
-         *
-         * @param {String} value
-         * @returns {String}
-         */
-        decodeDirectiveValue: function (value) {
-            if (value.indexOf('%') !== -1) {
-                try {
-                    value = decodeURIComponent(value);
-                } catch (e) {
-                    // not url-encoded: the value as it is
-                }
-            }
-
-            // as Plugin\EncodeWidgetDirectiveValues writes a backslash and a "$" at the start
-            return value.replace(/\\\\/g, '\\').replace(/^&#36;/, '$');
         },
 
         /**

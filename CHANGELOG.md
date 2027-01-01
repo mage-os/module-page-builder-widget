@@ -34,7 +34,8 @@ working.
   and is removed the next time content is saved in Page Builder; code that read it must read the directive instead.
 - **Directive values:** values that Magento's directive parser would change (with `{`, `}`, `%` or a line break) are
   url-encoded when a widget is saved. Widget blocks receive them decoded, as before; code that parses the stored
-  content itself must url-decode such values.
+  content itself must url-decode such values. Text with a `%` sequence saved by 1.x (`100%25`) was always shown decoded on
+  the storefront (`100%`): once the element is saved again, the storefront shows it as the form does.
 - **Previews need the storefront:** the admin calls the storefront to render previews. If the server can't reach its
   own public URL, set "Storefront URL for Widget Previews" (new setting, see the README).
 - **Permissions:** the CMS Widget element has its own ACL resource "Page Builder CMS Widget element"
@@ -176,7 +177,7 @@ working.
 - A select with a `source_model` was always saved with its first option, and an option given as a plain label
   (`key => label`, as Magento's select element accepts) was never accepted (#25, #26 by @lucafuser)
 - The widget form is serialized like a browser submit: with two fields of the same name the last one wins, unchecked checkboxes/radios and disabled fields (also in a disabled `<fieldset>`) are left out, and a list replaces a single value of the same name before it (#27, #28 by @lucafuser)
-- A value containing `{` or `}` was shown url-encoded when the element was opened again (Magento url-encodes such values in the directive)
+- A value containing `{` or `}` was shown url-encoded when the element was opened again (Magento url-encodes such values in the directive). Text with a `%` sequence of its own, as 1.x and Magento's "Insert Widget" stored it (`Sale %41 off 100%25`), is shown as it was entered
 - Errors of the CMS Widget form (for example a widget that can't be built) are now shown in the form instead of the save silently doing nothing
 - Previews of widgets without `previewJs` contained an empty `x-magento-init` script; the preview assets are always rendered through the secure HTML renderer
 - Text values reached the widget escaped twice, so a template printing them with `escapeHtml()` showed `Tom &amp; Jerry` for "Tom & Jerry": the element stores the directive as the text of its div, which Page Builder HTML-encodes once more, and the CMS filter passed that layer on. The storefront now removes it before the directive is read, so the widget gets its values escaped once, like a widget instance of Magento itself. Saved content is not changed; elements saved before this version render correctly as well.
