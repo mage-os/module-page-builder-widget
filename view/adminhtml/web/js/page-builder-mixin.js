@@ -4,11 +4,19 @@
  * choose from.
  */
 define([
+    'Magento_PageBuilder/js/events',
     'MageOS_PageBuilderWidget/js/preview/context',
     'MageOS_PageBuilderWidget/js/preview/frames',
     'MageOS_PageBuilderWidget/js/preview/loader'
-], function (previewContext, previewFrames, previewLoader) {
+], function (events, previewContext, previewFrames, previewLoader) {
     'use strict';
+
+    // the store views of the page or block can have changed since the stage was open the last time
+    events.on('stage:fullScreenModeChangeAfter', function (args) {
+        if (args.fullScreen && previewContext.widgetCount()) {
+            previewContext.refreshOptions();
+        }
+    });
 
     return function (PageBuilder) {
         Object.defineProperty(PageBuilder.prototype, 'viewportTemplate', {
