@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="cms">
+            <group id="pagebuilder_widget" translate="label" type="text" sortOrder="20" showInDefault="1">
+                <label>Page Builder CMS Widget</label>
+                <field id="preview_internal_url" translate="label comment" type="text" sortOrder="10" showInDefault="1">
+                    <label>Storefront URL for Widget Previews</label>
+                    <backend_model>MageOS\PageBuilderWidget\Model\Config\Backend\PreviewInternalUrl</backend_model>
+                    <comment><![CDATA[The admin asks the storefront to render the widget previews, at the store
+                        view's secure base URL. Leave empty unless this server can't reach its own public URL (load
+                        balancer, firewall, TLS ending elsewhere): enter the URL this server reaches the storefront
+                        at, for example <code>http://127.0.0.1</code> or <code>http://web</code>. The request then
+                        carries the public host name and scheme as headers.]]></comment>
+                </field>
+                <field id="preview_timeout" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Widget Preview Timeout (seconds)</label>
+                    <validate>validate-digits validate-greater-than-zero</validate>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

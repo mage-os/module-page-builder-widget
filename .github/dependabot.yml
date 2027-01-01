@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Maintain dependencies for GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
+    groups:
+      graycore-actions:
+        patterns:
+          - "graycoreio/github-actions-magento2*"
+  # A module supports a range of versions: add the new major to the range instead of replacing it
+  - package-ecosystem: "composer"
+    directory: "/"
+    versioning-strategy: widen
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3

@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Magento Open Source and Mage-OS versions that are supported today
+  compute_matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.without-minimal.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: graycoreio/github-actions-magento2/supported-version@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
+        id: supported-version
+        with:
+          project: ecosystem
+      # The Mage-OS minimal edition has no Page Builder, which this module requires. Composer then has to pick one, and
+      # since repo.mage-os.org has magento/module-page-builder 2.2.7 (an alias requiring Mage-OS 4.2.0) it picks that
+      # one on Mage-OS 4.1.0 and cannot install it. The community edition, which ships Page Builder, stays.
+      - name: Leave out the Mage-OS minimal edition
+        id: without-minimal
+        env:
+          MATRIX: ${{ steps.supported-version.outputs.matrix }}
+        run: |
+          echo "matrix=$(echo "$MATRIX" | jq -c '
+            (.magento |= map(select(startswith("mage-os/project-minimal-edition") | not)))
+            | (.include |= map(select(.magento | startswith("mage-os/project-minimal-edition") | not)))')" >> "$GITHUB_OUTPUT"
+      - run: echo '${{ steps.without-minimal.outputs.matrix }}'
+
+  # The lowest version composer.json allows: Magento 2.4.7 on PHP 8.2
+  compute_lowest_matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.lowest.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: graycoreio/github-actions-magento2/supported-version@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
+        id: supported-version
+        with:
+          project: magento-open-source
+          kind: custom
+          custom_versions: 'magento/project-community-edition:2.4.7-p10'
+      - name: Pin the matrix to PHP 8.2
+        id: lowest
+        env:
+          MATRIX: ${{ steps.supported-version.outputs.matrix }}
+        run: |
+          echo "matrix=$(echo "$MATRIX" | jq -c 'walk(if type == "object" and has("php") then .php = "8.2" else . end)')" >> "$GITHUB_OUTPUT"
+
+  check-extension:
+    needs: compute_matrix
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
+    with:
+      matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      # cache-backend-file 1.4.9 (2026-12-10) warns about missing tag files, which the integration test
+      # framework of Magento 2.4.7 and 2.4.8 turns into errors. Remove once a fixed version is released.
+      extra_requirements: colinmollenhour/cache-backend-file:1.4.8
+
+  check-extension-lowest:
+    needs: compute_lowest_matrix
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
+    with:
+      matrix: ${{ needs.compute_lowest_matrix.outputs.matrix }}
+      # See check-extension above
+      extra_requirements: colinmollenhour/cache-backend-file:1.4.8
+
+  # Known security advisories in the dependencies this module allows
+  composer-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Resolve dependencies without installing them
+        run: composer update --no-install --no-interaction --no-progress
+      - name: Audit resolved dependencies
+        run: composer audit --locked --no-dev

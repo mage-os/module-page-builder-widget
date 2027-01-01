@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <cms>
+            <pagebuilder_widget>
+                <preview_internal_url/>
+                <preview_timeout>30</preview_timeout>
+            </pagebuilder_widget>
+        </cms>
+    </default>
+</config>

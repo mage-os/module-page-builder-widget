@@ -1,0 +1,47 @@
+<render args="'Magento_PageBuilder/viewport/switcher'"></render>
+<span class="tooltip mageos-pbw-frames-tooltip"
+      data-bind="with: widgetPreviewFrames, mageosPbwFrames: widgetPreviewFrames.hidden">
+    <button type="button" class="page-builder-viewport mageos-pbw-frames"
+            data-bind="click: toggle,
+                css: {'mageos-pbw-frames-hidden': hidden},
+                attr: {'aria-pressed': hidden() ? 'true' : 'false',
+                    'aria-label': hidden() ? $t('Show element frames') : $t('Hide element frames')}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" focusable="false">
+            <rect x="1" y="1" width="18" height="14" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"
+                  stroke-dasharray="2.4 2"></rect>
+            <rect x="5" y="4.5" width="10" height="7" fill="currentColor"></rect>
+        </svg>
+    </button>
+    <span class="tooltip-content">
+        <span class="tooltip-label"
+              data-bind="text: hidden() ? $t('Show element frames') : $t('Hide element frames')"></span><br>
+        <span data-bind="text: $t('Hides the frames the stage draws around rows and columns, to see the content as on the storefront.')"></span><br>
+        <span data-bind="text: $t('CMS Widget previews are shown at the width of their element, without scaling.')"></span>
+    </span>
+</span>
+<span class="tooltip mageos-pbw-reload-tooltip" if="widgetPreviewContext.widgetCount() > 0">
+    <button type="button" class="page-builder-viewport mageos-pbw-reload"
+            data-bind="click: widgetPreviewLoader.reload,
+                attr: {'aria-label': $t('Reload widget previews')}">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="16" viewBox="0 0 20 16" aria-hidden="true" focusable="false">
+            <path d="M15.5 8a5.5 5.5 0 1 1-1.7-4" fill="none" stroke="currentColor" stroke-width="1.8"></path>
+            <path d="M15.9 0.8v4.6h-4.6z" fill="currentColor"></path>
+        </svg>
+    </button>
+    <span class="tooltip-content">
+        <span class="tooltip-label" data-bind="text: $t('Reload widget previews')"></span><br>
+        <span data-bind="text: $t('Shows changes made since to the blocks, products or images of the widgets.')"></span>
+    </span>
+</span>
+<span class="mageos-pbw-preview-store" if="widgetPreviewContext.isSelectorVisible()"
+      attr="title: $t('Only changes how CMS Widget previews look (theme, language, currency). It does not change which store view you are editing or what is saved.')">
+    <label class="mageos-pbw-preview-store-label" attr="for: 'mageos-pbw-preview-store-' + id"
+           translate="'Preview widgets as'"></label>
+    <select class="mageos-pbw-preview-store-select"
+            data-bind="attr: {id: 'mageos-pbw-preview-store-' + id},
+                event: {focus: widgetPreviewContext.refreshOptions},
+                value: widgetPreviewContext.selectedStoreId,
+                options: widgetPreviewContext.options,
+                optionsText: 'label',
+                optionsValue: 'value'"></select>
+</span>

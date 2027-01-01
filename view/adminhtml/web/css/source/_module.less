@@ -1,0 +1,275 @@
+//  Page Builder CMS Widget element in the admin
+
+//
+//  Variables
+//  _____________________________________________
+
+//  The store selector has its own light surface, like the width picker of mage-os/module-page-builder-viewports next
+//  to it, because the stage header is dark in Magento/backend and light in the Mage-OS admin theme
+@mageos-pbw-store__background: #fff;
+@mageos-pbw-store__color: #303030;
+@mageos-pbw-store__border-color: #adadad;
+@mageos-pbw-store-focus__border-color: #007bdb;
+@mageos-pbw-store-label__color: #666;
+@mageos-pbw-frames__background: #fff;
+@mageos-pbw-frames__color: #303030;
+@mageos-pbw-frames__border-color: #adadad;
+@mageos-pbw-frames-active__background: #000;
+@mageos-pbw-frames-active__color: #fff;
+@mageos-pbw-frames-active__outline: 0 0 0 1px #999;
+@mageos-pbw-store-chevron: 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%226%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23303030%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E';
+
+//
+//  Widget form
+//  _____________________________________________
+
+.pagebuilder-widget-form-container {
+    box-sizing: border-box;
+    padding: 20px;
+    width: 100%;
+
+    .widget-type-selector {
+        margin-bottom: 20px;
+
+        .admin__field-control {
+            width: 100%;
+        }
+
+        select {
+            width: 100%;
+        }
+    }
+
+    .widget-form-content {
+        margin-bottom: 20px;
+        width: 100%;
+
+        form {
+            width: 100%;
+        }
+    }
+
+    .widget-save-button {
+        margin-top: 15px;
+    }
+}
+
+//  Until the widget types and options are loaded: CMS Widget element and the editor's "Insert Widget"
+.widget-form-loader {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 0;
+
+    .spinner {
+        font-size: 2.4rem;
+        margin: 0;
+    }
+
+    .mage-error {
+        flex-basis: 100%;
+    }
+}
+
+//
+//  Stage
+//  _____________________________________________
+
+//  CMS Widget previews on the stage. The iframe is as wide as the page and clipped to the element (see
+//  js/preview/frame.js), and it ignores the mouse so that Page Builder's toolbar and drag and drop work over it.
+.mageos-pbw-preview {
+    position: relative;
+
+    .mageos-pbw-preview-frame {
+        max-width: 100%;
+        overflow: hidden;
+        position: relative;
+    }
+
+    iframe {
+        border: 0;
+        display: block;
+        left: 0;
+        pointer-events: none;
+        position: absolute;
+        top: 0;
+    }
+}
+
+//  Stage header from the left: the selectors added next to the viewport buttons make it too wide to be centered
+.pagebuilder-stage-wrapper .pagebuilder-header {
+    justify-content: left;
+}
+
+//  Header buttons container, lets the selectors next to the viewport buttons be centered vertically
+.pagebuilder-stage-wrapper .viewport-buttons {
+    align-items: center;
+    display: flex;
+}
+
+//  Header on one line when there is room, on more lines when there is not: Page Builder places the template buttons over
+//  the right end of the header, where they would cover the selectors. Doubled class so it wins over the admin theme.
+.pagebuilder-stage-wrapper .pagebuilder-header.pagebuilder-header {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 8px;
+
+    .viewport-buttons {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .template-buttons {
+        margin-left: auto;
+        position: static;
+    }
+}
+
+//  Too narrow for one line: the buttons stay on the first one, with the template buttons, and the selectors go to the last
+@media only screen and (max-width: 1750px) {
+    .pagebuilder-stage-wrapper .pagebuilder-header.pagebuilder-header {
+        column-gap: 8px;
+
+        .viewport-buttons {
+            display: contents;
+        }
+
+        .template-buttons {
+            order: 1;
+        }
+
+        //  ends the first line
+        &::after {
+            content: '';
+            flex-basis: 100%;
+            order: 1;
+        }
+
+        .mageos-pbw-preview-store {
+            flex: 1 1 280px;
+            margin-left: 0;
+            max-width: max-content;
+            min-width: 0;
+            order: 2;
+
+            .mageos-pbw-preview-store-select {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+        }
+    }
+}
+
+//  'Hide element frames' (js/preview/frames.js) and 'Reload widget previews' (js/preview/loader.js) buttons, next to Page
+//  Builder's Desktop and Mobile buttons. They have their own light surface, like the store selector; dark while the frames are hidden. Doubled class so it wins over the header
+//  button rules of the admin theme.
+.pagebuilder-stage-wrapper .mageos-pbw-frames.mageos-pbw-frames,
+.pagebuilder-stage-wrapper .mageos-pbw-reload.mageos-pbw-reload {
+    background: @mageos-pbw-frames__background;
+    border: 1px solid @mageos-pbw-frames__border-color;
+    border-radius: 3px;
+    color: @mageos-pbw-frames__color;
+    line-height: 0;
+    opacity: 1;
+
+    svg {
+        height: 20px;
+        width: 30px;
+    }
+
+    &.mageos-pbw-frames-hidden {
+        background: @mageos-pbw-frames-active__background;
+        border-color: @mageos-pbw-frames-active__background;
+        color: @mageos-pbw-frames-active__color;
+    }
+}
+
+//  Frames hidden: no stage frame around rows, column groups and columns (and no row name drawn in it), no 1px system
+//  border or outline around any element, no gap between rows and between columns, so the content is as wide as on the
+//  storefront. Doubled class so it wins over Page Builder's more specific rules. The element under the mouse that Page
+//  Builder marks active keeps its outline (a shadow, it takes no room), so editing still shows it.
+.pagebuilder-stage-wrapper.mageos-pbw-frameless.mageos-pbw-frameless {
+    .pagebuilder-content-type {
+        border-width: 0;
+        box-shadow: none;
+
+        &.pagebuilder-content-type-active {
+            &:hover {
+                box-shadow: @mageos-pbw-frames-active__outline;
+            }
+        }
+    }
+
+    .pagebuilder-content-type-affordance > .pagebuilder-display-label {
+        display: none;
+    }
+
+    //  Marked important, because the stage also writes these gaps into generated rules with an id selector
+    .pagebuilder-affordance-row {
+        margin-bottom: 0 !important;
+    }
+
+    .pagebuilder-content-type.pagebuilder-column {
+        margin-right: 0 !important;
+    }
+}
+
+//  'Preview widgets as' store view selector in the stage header, next to the viewport buttons
+.pagebuilder-stage-wrapper .mageos-pbw-preview-store {
+    align-items: center;
+    align-self: center;
+    background: @mageos-pbw-store__background;
+    border: 1px solid @mageos-pbw-store__border-color;
+    border-radius: 3px;
+    display: inline-flex;
+    gap: 10px;
+    margin-left: 16px;
+    padding: 3px 6px 3px 12px;
+
+    .mageos-pbw-preview-store-label {
+        color: @mageos-pbw-store-label__color;
+        cursor: pointer;
+        font-size: 1.1rem;
+        font-weight: 600;
+        letter-spacing: .06em;
+        margin: 0;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .mageos-pbw-preview-store-select {
+        -moz-appearance: none;
+        -webkit-appearance: none;
+        appearance: none;
+        background-color: @mageos-pbw-store__background;
+        background-image: url('@{mageos-pbw-store-chevron}');
+        background-position: right 11px center;
+        background-repeat: no-repeat;
+        border: 1px solid @mageos-pbw-store__border-color;
+        border-radius: 3px;
+        box-shadow: none;
+        color: @mageos-pbw-store__color;
+        cursor: pointer;
+        font-size: 1.3rem;
+        height: 33px;
+        line-height: 1.2;
+        max-width: 260px;
+        min-width: 180px;
+        overflow: hidden;
+        padding: 0 32px 0 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &:focus {
+            border-color: @mageos-pbw-store-focus__border-color;
+            box-shadow: none;
+            outline: 0;
+        }
+
+        option {
+            background: @mageos-pbw-store__background;
+            color: @mageos-pbw-store__color;
+        }
+    }
+}

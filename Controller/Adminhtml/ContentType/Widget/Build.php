@@ -5,21 +5,17 @@ namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface as HttpPostActionInterface;
+use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\DataObject;
 use Magento\Widget\Model\Widget;
 use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\ObjectManager\ConfigInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Escaper;
-use Magento\Framework\View\Element\AbstractBlock;
-use Magento\Framework\View\Element\Template;
-use MageOS\PageBuilderWidget\Block\Adminhtml\Widget\PreviewAssets;
-use Magento\Framework\App\ObjectManager;
-use Psr\Log\LoggerInterface;
+use MageOS\PageBuilderWidget\Model\Preview\PreviewOptions;
 
 class Build extends \Magento\Backend\App\Action implements HttpPostActionInterface
 {
@@ -28,235 +24,91 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     public const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 
     /**
-     * @var LoggerInterface
-     */
-    private LoggerInterface $logger;
-
-    /**
+     * Constructor
+     *
      * @param Context $context
      * @param Widget $widget
      * @param JsonFactory $jsonFactory
-     * @param LayoutInterface $layout
      * @param ObjectManagerInterface $objectManager
      * @param ConfigInterface $objectManagerConfig
      * @param Escaper $escaper
-     * @param LoggerInterface|null $logger
      */
     public function __construct(
         protected Context $context,
         protected Widget $widget,
         protected JsonFactory $jsonFactory,
-        protected LayoutInterface $layout,
         protected ObjectManagerInterface $objectManager,
         protected ConfigInterface $objectManagerConfig,
-        protected Escaper $escaper,
-        ?LoggerInterface $logger = null
+        protected Escaper $escaper
     ) {
         parent::__construct($context);
-        $this->logger = $logger ?? ObjectManager::getInstance()->get(LoggerInterface::class);
     }
 
     /**
-     * Build the widget directive and its preview for the Page Builder stage.
+     * Execute
+     *
+     * Builds the widget directive of the posted widget form (the previews are rendered by the storefront, see
+     * Preview)
      *
      * @return ResponseInterface|Json|ResultInterface
      */
     public function execute()
     {
-        $type = $this->getRequest()->getPost('widget_type');
+        $request = $this->getRequest();
+        if (!$request instanceof HttpRequest) {
+            return $this->returnEmptyResult();
+        }
+        $type = $request->getPost('widget_type');
         if (!$this->isTypeValid($type)) {
             return $this->returnEmptyResult();
         }
-        $params = $this->getRequest()->getPost('parameters', []);
         $widgetConfig = $this->widget->getConfigAsObject($type);
-        $params['pagebuilder_widget_directive'] = true;
-        $params = $this->sanitizeWidgetParams($params, $widgetConfig);
-
-        $widgetDeclaration = $this->widget->getWidgetDeclaration($type, $params, true);
-        $widgetData = $widgetDeclaration;
-        $templateParam = $widgetConfig["parameters"]["template"] ?? null;
-        $widgetTemplate = $params["template"] ?? ($templateParam["value"] ?? null);
-
         if (!$widgetConfig->getType()) {
             return $this->returnEmptyResult();
         }
+        $params = $request->getPost('parameters', []);
+        $params = $this->sanitizeWidgetParams(is_array($params) ? $params : [], $widgetConfig);
 
-        $widgetPreview = null;
-
-        try {
-            $params = $this->applyPreviewBlockArguments($widgetConfig, $params);
-            $blockType = (string)($widgetConfig->getData('previewBlock') ?: $type);
-            $widgetBlock = $this->layout->createBlock($blockType, 'widgetPreview', ['data' => $params]);
-            if ($widgetBlock instanceof AbstractBlock
-                && $this->applyPreviewTemplate($widgetConfig, $widgetBlock, $blockType, $widgetTemplate)
-            ) {
-                $this->addPreviewAssets($widgetConfig, $widgetBlock);
-                $widgetPreview = $widgetBlock->toHtml();
-            }
-        } catch (\Throwable $e) {
-            $widgetPreview = null;
-            $this->logger->warning(
-                'MageOS_PageBuilderWidget: unable to render the preview of widget ' . $type
-                . ': ' . $e->getMessage(),
-                ['exception' => $e]
-            );
-        }
-
-        $result = $this->jsonFactory->create();
-        $result->setData([
-            'widgetDeclaration' => $widgetDeclaration,
-            'widgetPreview' => $widgetPreview,
-            'widgetData' => $widgetData
+        return $this->jsonFactory->create()->setData([
+            'widgetDeclaration' => $this->widget->getWidgetDeclaration($type, $params, true),
         ]);
-        return $result;
     }
 
     /**
-     * Return an empty response when the widget cannot be rendered.
-     *
-     * @return Json
+     * The response for a form that gives no widget
      */
     private function returnEmptyResult(): Json
     {
-        $result = $this->jsonFactory->create();
-        $result->setData([
-            'widgetDeclaration' => null,
-            'widgetPreview' => null,
-            'widgetData' => null
-        ]);
-        return $result;
+        return $this->jsonFactory->create()->setData(['widgetDeclaration' => null]);
     }
 
     /**
-     * Add the arguments configured in previewBlockArguments to the block parameters.
+     * Only the declared parameters of the widget, with valid values
      *
-     * @param DataObject $widgetConfig
      * @param array<string,mixed> $params
-     * @return array<string,mixed>
-     */
-    private function applyPreviewBlockArguments(DataObject $widgetConfig, array $params): array
-    {
-        foreach ((array)$widgetConfig->getData('previewBlockArguments') as $key => $argument) {
-            if (!is_array($argument) || !array_key_exists('value', $argument)) {
-                continue;
-            }
-            if (($argument['type'] ?? '') !== 'object') {
-                $params[$key] = $argument['value'];
-                continue;
-            }
-            $allowedObject = $argument['value'];
-            $params[$key] = class_exists($allowedObject) || interface_exists($allowedObject)
-                ? $this->objectManager->get($allowedObject)
-                : null;
-        }
-
-        return $params;
-    }
-
-    /**
-     * Point the block at its admin preview template and tell whether the block can be previewed
-     *
-     * A template block is previewed only with a template selected for the preview, from previewTemplates
-     * or from the widget-preview/ convention, that resolves in the area it is rendered in: the template
-     * the block was constructed with is meant for the storefront, even when it also resolves in Admin.
-     * A layout block that is not a template block renders itself and is always previewed.
-     *
      * @param DataObject $widgetConfig
-     * @param AbstractBlock $widgetBlock
-     * @param string $blockType
-     * @param string|null $widgetTemplate
-     * @return bool
-     */
-    private function applyPreviewTemplate(
-        DataObject $widgetConfig,
-        AbstractBlock $widgetBlock,
-        string $blockType,
-        ?string $widgetTemplate
-    ): bool {
-        if (!$widgetBlock instanceof Template) {
-            return true;
-        }
-
-        $previewTemplates = (array)$widgetConfig->getData('previewTemplates');
-        if ($widgetTemplate !== null && isset($previewTemplates[$widgetTemplate])) {
-            return $this->setResolvableTemplate($widgetBlock, (string)$previewTemplates[$widgetTemplate]);
-        }
-
-        if ($widgetTemplate === null || $widgetTemplate === '') {
-            return false;
-        }
-
-        $typePath = explode('\\', $blockType);
-        if (!isset($typePath[1])) {
-            return false;
-        }
-
-        return $this->setResolvableTemplate(
-            $widgetBlock,
-            $typePath[0] . '_' . $typePath[1] . '::widget-preview/' . $widgetTemplate
-        );
-    }
-
-    /**
-     * Set the template when it resolves in the current area and tell whether it did.
-     *
-     * @param Template $widgetBlock
-     * @param string $template
-     * @return bool
-     */
-    private function setResolvableTemplate(Template $widgetBlock, string $template): bool
-    {
-        if ($template === '' || !$widgetBlock->getTemplateFile($template)) {
-            return false;
-        }
-        $widgetBlock->setTemplate($template);
-
-        return true;
-    }
-
-    /**
-     * Add the configured preview CSS and JavaScript as a child block.
-     *
-     * @param DataObject $widgetConfig
-     * @param AbstractBlock $widgetBlock
-     * @return void
-     */
-    private function addPreviewAssets(DataObject $widgetConfig, AbstractBlock $widgetBlock): void
-    {
-        $previewData = ['template' => 'MageOS_PageBuilderWidget::preview-assets.phtml'];
-        if ($widgetConfig->getData('previewCss')) {
-            $previewData['css'] = $widgetConfig->getData('previewCss');
-        }
-        if ($widgetConfig->getData('previewJs')) {
-            $previewData['js'] = $widgetConfig->getData('previewJs');
-        }
-        $widgetBlock->addChild('previewAssets', PreviewAssets::class, $previewData);
-    }
-
-    /**
-     * Sanitize submitted values according to the widget parameter definitions.
-     *
-     * @param array $params
-     * @param DataObject $widgetConfig
-     * @return array
+     * @return array<string, mixed>
      */
     public function sanitizeWidgetParams(array $params, DataObject $widgetConfig): array
     {
         $paramsConfig = $widgetConfig->getData('parameters') ?? [];
-        $paramKeys = array_keys($paramsConfig);
         foreach ($params as $key => $value) {
-            if ($key === "pagebuilder_widget_directive") {
-                continue;
-            }
-            if (!in_array($key, $paramKeys)) {
-                unset($params[$key]);
-            }
             $paramsConfigKey = $key;
             if (!isset($paramsConfig[$key]) && $key === 'conditions') {
                 $paramsConfigKey = 'condition';
             }
-            if (!isset($paramsConfig[$paramsConfigKey])) {
+            // only declared parameters; never the widget's preview options
+            if (!isset($paramsConfig[$paramsConfigKey]) || $key === PreviewOptions::PARAMETER) {
                 unset($params[$key]);
+                continue;
+            }
+            if ($key === 'conditions') {
+                // Not HTML-escaped here: Magento stores the conditions as encoded JSON, escapes that for the directive,
+                // and the widgets HTML-decode all of it before they read the JSON, where a decoded quote would end a
+                // value.
+                if (!is_array($value)) {
+                    unset($params[$key]);
+                }
                 continue;
             }
             switch ($paramsConfig[$paramsConfigKey]->getType()) {
@@ -272,13 +124,29 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
                     $params[$key] = $this->sanitizeStringValue($value);
                     break;
                 default:
+                    // a list of values (multiselect) or rows of values (repeatable fields): every string is sanitized
                     $params[$key] = is_array($value)
-                        ? $this->sanitizeRepeatableItems($value)
+                        ? $this->sanitizeArrayValue($value)
                         : $this->sanitizeStringValue($value);
                     break;
             }
         }
         return $params;
+    }
+
+    /**
+     * Every string of a list or of rows sanitized
+     *
+     * @param array<mixed> $value
+     * @return array<mixed>
+     */
+    private function sanitizeArrayValue(array $value): array
+    {
+        foreach ($value as $key => $item) {
+            $value[$key] = is_array($item) ? $this->sanitizeArrayValue($item) : $this->sanitizeStringValue($item);
+        }
+
+        return $value;
     }
 
     /**
@@ -330,7 +198,6 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
      *
      * @param mixed $value
      * @param list<array<string,mixed>> $options
-     * @return bool
      */
     private function isAllowedSelectValue(mixed $value, array $options): bool
     {
@@ -347,26 +214,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
-     * Sanitize the fields in each repeatable row, preserving flat option lists.
-     *
-     * @param array $items
-     * @return array
-     */
-    private function sanitizeRepeatableItems(array $items): array
-    {
-        foreach ($items as $index => $item) {
-            if (!is_array($item)) {
-                continue;
-            }
-            foreach ($item as $key => $value) {
-                $items[$index][$key] = $this->sanitizeStringValue($value);
-            }
-        }
-        return $items;
-    }
-
-    /**
-     * Check whether the class or virtual type resolves to a widget block.
+     * Whether the type is a widget declared in widget.xml
      *
      * @param mixed $type
      * @return bool
@@ -388,7 +236,7 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
     }
 
     /**
-     * Strip scripts and escape the remaining widget text.
+     * A text parameter without script blocks, escaped for the directive
      *
      * @param mixed $value
      * @return string
@@ -400,6 +248,9 @@ class Build extends \Magento\Backend\App\Action implements HttpPostActionInterfa
         }
         $stripped = preg_replace(self::SCRIPT_REPLACE_REGEX, '', $value);
 
+        // Escaped once, as Magento escapes values without braces for the directive (its escaping doesn't encode an
+        // entity again). Values with braces are url-encoded by Magento instead, and the directive parser url-decodes
+        // them: an unescaped quote would end the parameter there.
         return $this->escaper->escapeHtml($stripped ?? '');
     }
 }

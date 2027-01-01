@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+  Page of the Page Builder widget previews: the store's own page (head, theme styles, body classes) with the rendered
+  widgets as data. The parts of the page that previews don't use are not rendered.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="MageOS_PageBuilderWidget::css/preview.css"/>
+        <meta name="robots" content="NOINDEX,NOFOLLOW"/>
+    </head>
+    <body>
+        <referenceContainer name="header.container" remove="true"/>
+        <referenceContainer name="page.top" remove="true"/>
+        <referenceContainer name="footer-container" remove="true"/>
+        <referenceContainer name="content">
+            <block class="MageOS\PageBuilderWidget\Block\Preview\Items" name="mageos.pagebuilderwidget.preview"
+                   template="MageOS_PageBuilderWidget::preview/items.phtml" cacheable="false"/>
+        </referenceContainer>
+    </body>
+</page>

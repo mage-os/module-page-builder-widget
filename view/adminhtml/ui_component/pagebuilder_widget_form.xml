@@ -6,7 +6,7 @@
         <item name="js_config" xsi:type="array">
             <item name="provider" xsi:type="string">pagebuilder_widget_form.pagebuilder_widget_form_data_source</item>
         </item>
-        <item name="label" xsi:type="string" translate="true">Text</item>
+        <item name="label" xsi:type="string" translate="true">CMS Widget</item>
     </argument>
     <settings>
         <deps>
@@ -28,7 +28,8 @@
             </settings>
         </dataProvider>
     </dataSource>
-    <fieldset name="appearance_fieldset" sortOrder="10"
+    <fieldset name="appearance_fieldset"
+              sortOrder="10"
               component="Magento_PageBuilder/js/form/element/dependent-fieldset">
         <settings>
             <label translate="true">Appearance</label>
@@ -42,7 +43,9 @@
                 <link name="hideLabel">${$.name}.appearance:options</link>
             </imports>
         </settings>
-        <field name="appearance" formElement="select" sortOrder="10"
+        <field name="appearance"
+               formElement="select"
+               sortOrder="10"
                component="Magento_PageBuilder/js/form/element/dependent-visual-select">
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
@@ -98,11 +101,6 @@
                 <additionalClasses>
                     <class name="admin__field-wide">true</class>
                 </additionalClasses>
-            </settings>
-        </field>
-        <field name="content_settings" formElement="hidden">
-            <settings>
-                <dataType>text</dataType>
             </settings>
         </field>
     </fieldset>

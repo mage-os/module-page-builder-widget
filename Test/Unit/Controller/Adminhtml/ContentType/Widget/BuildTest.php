@@ -1,390 +1,307 @@
 <?php
-
 declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Test\Unit\Controller\Adminhtml\ContentType\Widget;
 
-use Magento\Backend\App\Action\Context;
-use Magento\Catalog\Block\Product\Widget\NewWidget;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\Controller\Result\Json;
-use Magento\Framework\Controller\Result\JsonFactory;
+use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget\Build;
+use Magento\Config\Model\Config\Source\Yesno;
 use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Escaper;
-use Magento\Framework\ObjectManager\ConfigInterface;
 use Magento\Framework\ObjectManagerInterface;
-use Magento\Framework\View\Element\AbstractBlock;
-use Magento\Framework\View\Element\Template;
-use Magento\Framework\View\LayoutInterface;
-use Magento\Widget\Model\Widget;
-use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget\Build;
+use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 
+/**
+ * Magento's ObjectManager helper mocks the other constructor arguments of the controller.
+ */
+#[AllowMockObjectsWithoutExpectations]
 class BuildTest extends TestCase
 {
-    private const WIDGET_TYPE = NewWidget::class;
-    private const DECLARATION = '{{widget type="Magento\\Catalog\\Block\\Product\\Widget\\NewWidget"}}';
-    private const SELECTED_TEMPLATE = 'js/components.phtml';
-    private const OTHER_TEMPLATE = 'product/widget/new/content/new_grid.phtml';
-    private const CONVENTION_TEMPLATE = 'Magento_Catalog::widget-preview/js/components.phtml';
-    private const PREVIEW_TEMPLATE = 'MageOS_PageBuilderWidget::widget-preview/custom.phtml';
-    private const SOURCE_MODEL = 'Vendor\Module\Model\Source\Options';
-
-    /**
-     * Options as Magento\Config\Model\Config\Source\Yesno returns them: integer values
-     */
-    private const YESNO_OPTIONS = [['value' => 1, 'label' => 'Yes'], ['value' => 0, 'label' => 'No']];
+    private const SOURCE_MODEL = 'Vendor\\Module\\Model\\Source\\Options';
 
     /**
      * A plain label entry, whose key is the option value, mixed with a value/label entry
      */
     private const MIXED_OPTIONS = ['summer' => 'Summer', ['value' => 'winter', 'label' => 'Winter']];
 
-    /** @var Http&Stub */
-    private Http $request;
+    /** @var array<mixed> what the source model SOURCE_MODEL returns */
+    private array $sourceOptions = [];
 
-    /** @var Widget&Stub */
-    private Widget $widget;
+    /** @var Build */
+    private Build $build;
 
-    /** @var LayoutInterface&Stub */
-    private LayoutInterface $layout;
-
-    /** @var Context&Stub */
-    private Context $context;
-
-    /** @var JsonFactory&Stub */
-    private JsonFactory $jsonFactory;
-
-    /** @var Escaper&Stub */
-    private Escaper $escaper;
-
-    /** @var array<string, mixed> */
-    private array $jsonData = [];
-
+    /**
+     * Set up
+     */
     protected function setUp(): void
     {
-        $this->request = $this->createStub(Http::class);
-        $this->context = $this->createStub(Context::class);
-        $this->context->method('getRequest')->willReturn($this->request);
-
-        $json = $this->createStub(Json::class);
-        $json->method('setData')->willReturnCallback(function (array $data) use ($json): Json {
-            $this->jsonData = $data;
-
-            return $json;
-        });
-        $this->jsonFactory = $this->createStub(JsonFactory::class);
-        $this->jsonFactory->method('create')->willReturn($json);
-
-        $this->escaper = $this->createStub(Escaper::class);
-        $this->escaper->method('escapeHtml')->willReturnArgument(0);
-
-        $this->widget = $this->createStub(Widget::class);
-        $this->widget->method('getWidgetDeclaration')->willReturn(self::DECLARATION);
-        $this->layout = $this->createStub(LayoutInterface::class);
-    }
-
-    public function testRendersMappedPreviewOnLayoutTemplateBlock(): void
-    {
-        $this->givenWidget(
-            [self::SELECTED_TEMPLATE => self::PREVIEW_TEMPLATE],
-            Template::class
-        );
-        $block = $this->createMock(Template::class);
-        $block->method('getTemplateFile')->willReturnCallback(
-            static fn (?string $template = null): string|false => $template === self::PREVIEW_TEMPLATE
-                ? '/preview.phtml'
-                : false
-        );
-        $block->expects($this->once())->method('setTemplate')->with(self::PREVIEW_TEMPLATE);
-        $block->expects($this->once())->method('addChild');
-        $block->method('toHtml')->willReturn('<p>preview</p>');
-        $createdTypes = [];
-        $this->layout->method('createBlock')->willReturnCallback(
-            static function (string $type) use (&$createdTypes, $block): Template {
-                $createdTypes[] = $type;
-
-                return $block;
+        $objectManager = $this->createStub(ObjectManagerInterface::class);
+        $objectManager->method('get')->willReturnCallback(
+            fn (string $class) => match ($class) {
+                Yesno::class => new Yesno(),
+                self::SOURCE_MODEL => $this->sourceModel(),
+                default => null,
             }
         );
-
-        $this->executeController();
-
-        $this->assertSame([Template::class], $createdTypes);
-        $this->assertSame(self::DECLARATION, $this->jsonData['widgetDeclaration']);
-        $this->assertSame('<p>preview</p>', $this->jsonData['widgetPreview']);
-    }
-
-    public function testSkipsStorefrontTemplateResolvingInAdminWhenNoPreviewIsSelected(): void
-    {
-        $this->givenWidget([self::OTHER_TEMPLATE => self::PREVIEW_TEMPLATE]);
-        $block = $this->createMock(NewWidget::class);
-        $block->method('getTemplate')->willReturn(self::SELECTED_TEMPLATE);
-        $block->method('getTemplateFile')->willReturnCallback(
-            static fn (?string $template = null): string|false => $template === null
-                || $template === self::SELECTED_TEMPLATE
-                ? '/view/base/templates/js/components.phtml'
-                : false
-        );
-        $block->expects($this->never())->method('setTemplate');
-        $block->expects($this->never())->method('toHtml');
-        $this->layout->method('createBlock')->willReturn($block);
-
-        $this->executeController();
-
-        $this->assertSame(self::DECLARATION, $this->jsonData['widgetDeclaration']);
-        $this->assertNull($this->jsonData['widgetPreview']);
-    }
-
-    public function testRendersConventionPreviewWhenItResolves(): void
-    {
-        $this->givenWidget([self::OTHER_TEMPLATE => self::PREVIEW_TEMPLATE]);
-        $block = $this->createMock(NewWidget::class);
-        $block->method('getTemplateFile')->willReturnCallback(
-            static fn (?string $template = null): string|false => $template === self::CONVENTION_TEMPLATE
-                ? '/convention.phtml'
-                : false
-        );
-        $block->expects($this->once())->method('setTemplate')->with(self::CONVENTION_TEMPLATE);
-        $block->method('toHtml')->willReturn('<p>convention</p>');
-        $this->layout->method('createBlock')->willReturn($block);
-
-        $this->executeController();
-
-        $this->assertSame('<p>convention</p>', $this->jsonData['widgetPreview']);
-    }
-
-    public function testSkipsMappedPreviewThatDoesNotResolve(): void
-    {
-        $this->givenWidget([self::SELECTED_TEMPLATE => self::PREVIEW_TEMPLATE]);
-        $block = $this->createMock(NewWidget::class);
-        $block->method('getTemplateFile')->willReturn(false);
-        $block->expects($this->never())->method('toHtml');
-        $this->layout->method('createBlock')->willReturn($block);
-
-        $this->executeController();
-
-        $this->assertSame(self::DECLARATION, $this->jsonData['widgetDeclaration']);
-        $this->assertNull($this->jsonData['widgetPreview']);
-    }
-
-    public function testRendersLayoutBlockThatIsNotTemplateBlock(): void
-    {
-        $this->givenWidget([], AbstractBlock::class);
-        $block = $this->createMock(AbstractBlock::class);
-        $block->expects($this->once())->method('addChild');
-        $block->method('toHtml')->willReturn('<p>block</p>');
-        $this->layout->method('createBlock')->willReturn($block);
-
-        $this->executeController();
-
-        $this->assertSame('<p>block</p>', $this->jsonData['widgetPreview']);
-    }
-
-    public function testKeepsDeclarationWhenPreviewRenderingFails(): void
-    {
-        $this->givenWidget([self::SELECTED_TEMPLATE => self::PREVIEW_TEMPLATE]);
-        $block = $this->createStub(NewWidget::class);
-        $block->method('getTemplateFile')->willReturn('/preview.phtml');
-        $exception = new \TypeError('broken preview');
-        $block->method('toHtml')->willThrowException($exception);
-        $this->layout->method('createBlock')->willReturn($block);
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with($this->stringContains('broken preview'), ['exception' => $exception]);
-
-        $this->executeController($logger);
-
-        $this->assertSame(self::DECLARATION, $this->jsonData['widgetDeclaration']);
-        $this->assertNull($this->jsonData['widgetPreview']);
-    }
-
-    public function testKeepsDeclarationOfWidgetWithoutTemplateParameter(): void
-    {
-        $this->givenWidget([], null, false);
-        $block = $this->createMock(NewWidget::class);
-        $block->expects($this->never())->method('toHtml');
-        $this->layout->method('createBlock')->willReturn($block);
-
-        $this->executeController();
-
-        $this->assertSame(self::DECLARATION, $this->jsonData['widgetDeclaration']);
-        $this->assertNull($this->jsonData['widgetPreview']);
+        $build = (new ObjectManager($this))->getObject(Build::class, [
+            'objectManager' => $objectManager,
+            'escaper' => new Escaper(),
+        ]);
+        $this->assertInstanceOf(Build::class, $build);
+        $this->build = $build;
     }
 
     /**
-     * @dataProvider sourceModelSelectProvider
+     * Widget config
+     */
+    private function widgetConfig(): DataObject
+    {
+        return new DataObject(['parameters' => [
+            'title' => new DataObject(['type' => 'text']),
+            'mode' => new DataObject(['type' => 'select', 'values' => [
+                ['value' => 'one', 'label' => 'One'],
+                ['value' => 'two', 'label' => 'Two'],
+            ]]),
+            'enabled' => new DataObject(['type' => 'select', 'values' => [], 'source_model' => Yesno::class]),
+            'tags' => new DataObject(['type' => 'multiselect']),
+            'rows' => new DataObject(['type' => 'label']),
+        ]]);
+    }
+
+    /**
+     * Test unknown parameters are dropped instead of failing
+     */
+    public function testUnknownParametersAreDroppedInsteadOfFailing(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(
+            ['title' => 'Hello', 'not_declared' => 'x', 'pagebuilder_widget_directive' => '1'],
+            $this->widgetConfig()
+        );
+
+        // pagebuilder_widget_directive was added by 1.x to every directive: not a parameter any more
+        $this->assertSame(['title' => 'Hello'], $params);
+    }
+
+    /**
+     * Test the preview options parameter is dropped even when the widget declares it
+     */
+    public function testThePreviewOptionsParameterIsDroppedEvenWhenTheWidgetDeclaresIt(): void
+    {
+        $config = $this->widgetConfig();
+        $parameters = $config->getData('parameters');
+        $parameters['pagebuilder_preview'] = new DataObject(['type' => 'label', 'visible' => '0']);
+        $config->setData('parameters', $parameters);
+
+        $params = $this->build->sanitizeWidgetParams(['title' => 'Hello', 'pagebuilder_preview' => 'x'], $config);
+
+        $this->assertSame(['title' => 'Hello'], $params);
+    }
+
+    /**
+     * Test selects keep an allowed value
+     */
+    public function testSelectsKeepAnAllowedValue(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(['mode' => 'two', 'enabled' => '0'], $this->widgetConfig());
+
+        $this->assertSame('two', $params['mode']);
+        $this->assertSame('0', $params['enabled']);
+    }
+
+    /**
+     * Test selects fall back to the first option for a value that is not allowed
+     */
+    public function testSelectsFallBackToTheFirstOptionForAValueThatIsNotAllowed(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(['mode' => 'evil', 'enabled' => '7'], $this->widgetConfig());
+
+        $this->assertSame('one', $params['mode']);
+        $this->assertSame(1, $params['enabled']);
+    }
+
+    /**
+     * Test text parameters lose script blocks
+     */
+    public function testTextParametersLoseScriptBlocks(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(['title' => 'a<script>alert(1)</script>b'], $this->widgetConfig());
+
+        $this->assertStringNotContainsString('<script', $params['title']);
+        $this->assertStringNotContainsString('alert', $params['title']);
+    }
+
+    /**
+     * A value with braces is url-encoded in the directive and url-decoded by the parser: its quotes must be entities.
+     */
+    public function testTextParametersAreEscapedOnceForTheDirective(): void
+    {
+        $params = $this->build->sanitizeWidgetParams(['title' => '{x} "q" & &amp;'], $this->widgetConfig());
+
+        $this->assertSame('{x} &quot;q&quot; &amp; &amp;', $params['title']);
+    }
+
+    /**
+     * Test every string of a list or of rows is sanitized
+     */
+    public function testEveryStringOfAListOrOfRowsIsSanitized(): void
+    {
+        $params = $this->build->sanitizeWidgetParams([
+            'tags' => ['a&b', '<b>x</b>'],
+            'rows' => ['1' => ['title' => 'T & C', 'list' => ['"q"'], 'object' => 5]],
+        ], $this->widgetConfig());
+
+        $this->assertSame(['a&amp;b', '&lt;b&gt;x&lt;/b&gt;'], $params['tags']);
+        $this->assertSame(
+            ['1' => ['title' => 'T &amp; C', 'list' => ['&quot;q&quot;'], 'object' => '']],
+            $params['rows']
+        );
+    }
+
+    /**
+     * The widgets HTML-decode the encoded conditions before they read the JSON: an escaped quote would break it.
+     */
+    public function testConditionsAreNotEscaped(): void
+    {
+        $conditions = [
+            '1' => ['type' => 'Combine', 'aggregator' => 'all', 'value' => '1', 'new_child' => ''],
+            '1--1' => ['type' => 'Product', 'attribute' => 'name', 'operator' => '>=', 'value' => '5" pipe & <b>'],
+        ];
+        $config = new DataObject(['parameters' => ['condition' => new DataObject(['type' => 'label'])]]);
+
+        $params = $this->build->sanitizeWidgetParams(['conditions' => $conditions], $config);
+
+        $this->assertSame(['conditions' => $conditions], $params);
+    }
+
+    /**
+     * Magento encodes conditions from an array only
+     */
+    public function testConditionsThatAreNoListAreDropped(): void
+    {
+        $config = new DataObject(['parameters' => ['conditions' => new DataObject(['type' => 'label'])]]);
+
+        $this->assertSame([], $this->build->sanitizeWidgetParams(['conditions' => 'x'], $config));
+    }
+
+    /**
+     * Test a source model select keeps an allowed posted value, also of a plain label option
+     *
+     * Magento's select element renders an option given as a plain label with its array key as value.
+     *
      * @param array<mixed> $sourceOptions
+     * @param string $posted
+     * @param string $expected
+     * @dataProvider sourceModelSelectProvider
      */
     #[DataProvider('sourceModelSelectProvider')]
     public function testSourceModelSelectKeepsAnAllowedPostedValue(
         array $sourceOptions,
         string $posted,
-        string|int $expected
+        string $expected
     ): void {
-        $build = $this->createBuild($sourceOptions);
+        $this->sourceOptions = $sourceOptions;
 
-        $params = $build->sanitizeWidgetParams(
+        $params = $this->build->sanitizeWidgetParams(
             ['option' => $posted],
-            $this->createWidgetConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL])
+            $this->optionConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL])
         );
 
-        self::assertSame($expected, $params['option']);
+        $this->assertSame($expected, $params['option']);
     }
 
     /**
-     * @return iterable<string, array{array<mixed>, string, string|int}>
+     * Source model options, posted value, expected value
+     *
+     * @return iterable<string, array{array<mixed>, string, string}>
      */
     public static function sourceModelSelectProvider(): iterable
     {
-        yield 'yesno: posted 0 is kept' => [self::YESNO_OPTIONS, '0', '0'];
-        yield 'yesno: posted 1 is kept' => [self::YESNO_OPTIONS, '1', '1'];
-        yield 'yesno: unknown value falls back to the first option' => [self::YESNO_OPTIONS, 'maybe', 1];
         yield 'mixed: plain label key is kept' => [self::MIXED_OPTIONS, 'summer', 'summer'];
         yield 'mixed: value/label entry is kept' => [self::MIXED_OPTIONS, 'winter', 'winter'];
         yield 'mixed: unknown value falls back to the plain label key' => [self::MIXED_OPTIONS, 'autumn', 'summer'];
     }
 
+    /**
+     * Test declared options keep the key of a plain label option
+     */
     public function testDeclaredMixedOptionsKeepThePlainLabelKey(): void
     {
-        $build = $this->createBuild([]);
-
-        $params = $build->sanitizeWidgetParams(
+        $params = $this->build->sanitizeWidgetParams(
             ['option' => 'summer'],
-            $this->createWidgetConfig(['type' => 'select', 'values' => self::MIXED_OPTIONS])
+            $this->optionConfig(['type' => 'select', 'values' => self::MIXED_OPTIONS])
         );
 
-        self::assertSame('summer', $params['option']);
+        $this->assertSame('summer', $params['option']);
     }
 
+    /**
+     * Test grouped options fall back to the first value inside a group
+     */
     public function testGroupedOptionsFallBackToTheFirstScalarValue(): void
     {
-        $build = $this->createBuild([
+        $this->sourceOptions = [
             ['label' => 'Seasons', 'value' => [['value' => 'spring', 'label' => 'Spring']]],
             ['value' => 'other', 'label' => 'Other'],
-        ]);
-        $config = $this->createWidgetConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
+        ];
+        $config = $this->optionConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
 
-        self::assertSame('other', $build->sanitizeWidgetParams(['option' => 'other'], $config)['option']);
-        self::assertSame('spring', $build->sanitizeWidgetParams(['option' => 'invalid'], $config)['option']);
+        $this->assertSame('other', $this->build->sanitizeWidgetParams(['option' => 'other'], $config)['option']);
+        $this->assertSame('spring', $this->build->sanitizeWidgetParams(['option' => 'invalid'], $config)['option']);
     }
 
+    /**
+     * Test a select without options keeps the posted value
+     */
     public function testSelectWithoutOptionsKeepsThePostedValue(): void
     {
-        $build = $this->createBuild([]);
-
-        $params = $build->sanitizeWidgetParams(
+        $params = $this->build->sanitizeWidgetParams(
             ['option' => 'anything'],
-            $this->createWidgetConfig(['type' => 'select'])
+            $this->optionConfig(['type' => 'select'])
         );
 
-        self::assertSame('anything', $params['option']);
+        $this->assertSame('anything', $params['option']);
     }
 
+    /**
+     * Test a select without options is sanitized like a text parameter
+     */
     public function testSelectWithoutOptionsSanitizesThePostedValue(): void
     {
-        $build = $this->createBuild([]);
-        $config = $this->createWidgetConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
+        $config = $this->optionConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
+        $this->sourceOptions = [];
 
-        self::assertSame(
+        $this->assertSame(
             'safe',
-            $build->sanitizeWidgetParams(['option' => '<script>alert(1)</script>safe'], $config)['option']
+            $this->build->sanitizeWidgetParams(['option' => '<script>alert(1)</script>safe'], $config)['option']
         );
-        self::assertSame('', $build->sanitizeWidgetParams(['option' => ['a' => ['b' => '1']]], $config)['option']);
-    }
-
-    public function testUndeclaredParameterIsRemoved(): void
-    {
-        $build = $this->createBuild([]);
-
-        $params = $build->sanitizeWidgetParams(
-            ['unknown' => 'value', 'pagebuilder_widget_directive' => true],
-            new DataObject(['parameters' => []])
+        $this->assertSame(
+            '',
+            $this->build->sanitizeWidgetParams(['option' => ['a' => ['b' => '1']]], $config)['option']
         );
-
-        self::assertSame(['pagebuilder_widget_directive' => true], $params);
-    }
-
-    private function executeController(?LoggerInterface $logger = null): void
-    {
-        (new Build(
-            $this->context,
-            $this->widget,
-            $this->jsonFactory,
-            $this->layout,
-            $this->createStub(ObjectManagerInterface::class),
-            $this->createStub(ConfigInterface::class),
-            $this->escaper,
-            $logger ?? $this->createStub(LoggerInterface::class)
-        ))->execute();
     }
 
     /**
-     * @param array<string, string> $previewTemplates
-     */
-    private function givenWidget(
-        array $previewTemplates,
-        ?string $previewBlock = null,
-        bool $withTemplateParameter = true
-    ): void {
-        $parameters = [];
-        $postedParameters = [];
-        if ($withTemplateParameter) {
-            $parameters['template'] = new DataObject([
-                'type' => 'select',
-                'value' => self::OTHER_TEMPLATE,
-                'values' => [
-                    ['value' => self::OTHER_TEMPLATE],
-                    ['value' => self::SELECTED_TEMPLATE],
-                ],
-            ]);
-            $postedParameters['template'] = self::SELECTED_TEMPLATE;
-        }
-
-        $this->request->method('getPost')->willReturnMap([
-            ['widget_type', null, self::WIDGET_TYPE],
-            ['parameters', [], $postedParameters],
-        ]);
-        $this->widget->method('getConfigAsObject')->willReturn(new DataObject([
-            'type' => self::WIDGET_TYPE,
-            'parameters' => $parameters,
-            'previewTemplates' => $previewTemplates,
-            'previewBlock' => $previewBlock,
-        ]));
-    }
-
-    /**
+     * Widget config with one parameter "option"
+     *
      * @param array<string, mixed> $paramConfig
+     * @return DataObject
      */
-    private function createWidgetConfig(array $paramConfig): DataObject
+    private function optionConfig(array $paramConfig): DataObject
     {
         return new DataObject(['parameters' => ['option' => new DataObject($paramConfig)]]);
     }
 
     /**
-     * @param array<mixed> $sourceOptions
+     * Source model returning $this->sourceOptions
      */
-    private function createBuild(array $sourceOptions): Build
+    private function sourceModel(): OptionSourceInterface
     {
         $source = $this->createStub(OptionSourceInterface::class);
-        $source->method('toOptionArray')->willReturn($sourceOptions);
-        $objectManager = $this->createStub(ObjectManagerInterface::class);
-        $objectManager->method('get')->willReturn($source);
+        $source->method('toOptionArray')->willReturnCallback(fn (): array => $this->sourceOptions);
 
-        return new Build(
-            $this->context,
-            $this->widget,
-            $this->jsonFactory,
-            $this->layout,
-            $objectManager,
-            $this->createStub(ConfigInterface::class),
-            $this->escaper,
-            $this->createStub(LoggerInterface::class)
-        );
+        return $source;
     }
 }

@@ -14,7 +14,7 @@
                         value: selectedWidgetCode,
                         attr: { id: 'selectWidgetType' + uid }">
                     <!-- ko foreach: { data: chooserOptions, as: 'option' } -->
-                    <option data-bind="value: option.code, attr: {selected: option.selected}">
+                    <option data-bind="value: option.code">
                         <!-- ko text: option.name --><!-- /ko -->
                     </option>
                     <!-- /ko -->
@@ -28,10 +28,24 @@
         </div>
     </div>
 
+    <div class="message message-error error widget-error-message" role="alert" data-bind="visible: errorMessage">
+        <div data-bind="text: errorMessage"></div>
+    </div>
+
+    <div class="widget-form-loader" role="status" data-bind="visible: isLoading">
+        <div class="spinner">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <span data-bind="i18n: 'Loading...'"></span>
+    </div>
+
     <div class="widget-form-content" data-bind="visible: saveIsAvailable">
         <form data-bind="html: widgetHtmlForm, attr: { id: 'widgetForm' + uid }"></form>
     </div>
 
+    <!--
+    Hidden: Page Builder's "Save" builds the widget the same way (form/provider.js calls prepareForSave()), this button
+    only did it without closing the panel. Uncomment to show it again.
     <div class="widget-save-button" data-bind="visible: saveIsAvailable">
         <button type="button"
                 class="action-default scalable save primary"
@@ -39,4 +53,5 @@
             <span data-bind="i18n: 'Save Widget Configuration'"></span>
         </button>
     </div>
+    -->
 </div>

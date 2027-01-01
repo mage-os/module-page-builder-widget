@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <!-- the same as etc/frontend/di.xml, for headless storefronts (CMS pages and blocks, product and category
+         descriptions read through GraphQL) -->
+    <type name="Magento\Cms\Api\Data\PageInterface">
+        <plugin name="mageos-pagebuilderwidget-prepare-widget-elements"
+                type="MageOS\PageBuilderWidget\Plugin\PrepareWidgetElements" sortOrder="10"/>
+    </type>
+    <type name="Magento\Cms\Api\Data\BlockInterface">
+        <plugin name="mageos-pagebuilderwidget-prepare-widget-elements"
+                type="MageOS\PageBuilderWidget\Plugin\PrepareWidgetElements" sortOrder="10"/>
+    </type>
+    <type name="Magento\Catalog\Helper\Output">
+        <plugin name="mageos-pagebuilderwidget-prepare-widget-elements"
+                type="MageOS\PageBuilderWidget\Plugin\PrepareWidgetElements" sortOrder="10"/>
+    </type>
+</config>

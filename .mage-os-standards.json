@@ -1,0 +1,28 @@
+{
+  "checked_at": "2026-12-12",
+  "skill_version": 2,
+  "target": "mage-os",
+  "areas": {
+    "identity": "pass",
+    "license": "pass",
+    "integrity": "pass",
+    "admin_ux": "pass",
+    "ci": "partial",
+    "static_analysis": "pass",
+    "tests": "pass",
+    "security": "pass",
+    "documentation": "pass",
+    "hygiene": "pass"
+  },
+  "decisions": {
+    "ci.lowest_version_testing": {
+      "choice": "test_floor",
+      "date": "2026-12-12",
+      "reason": "Composer constraints start at Magento 2.4.7 / PHP 8.2, the lowest version of the check-extension matrix (2.4.7-p10)",
+      "ask_again": "never"
+    }
+  },
+  "notes": [
+    "CI comes from the maintainer's check-extension PR; its unit-test-extension and integration_test jobs are off there and can be switched on now that Test/Unit and Test/Integration exist"
+  ]
+}

@@ -4,34 +4,32 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
 use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\ResultFactory;
-use Magento\Framework\Registry;
 use Magento\Widget\Model\WidgetFactory;
 
-class Metadata extends \Magento\Backend\App\AbstractAction
+/**
+ * The widget types for the CMS Widget element (requested with POST by widget-builder.js).
+ */
+class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostActionInterface
 {
-    /**
-     * {@inheritdoc}
-     */
     public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
 
     /**
+     * Constructor
+     *
      * @param WidgetFactory $widgetFactory
-     * @param Registry $registry
      * @param Context $context
      */
     public function __construct(
         protected WidgetFactory $widgetFactory,
-        protected Registry $registry,
         Context $context
     ) {
         parent::__construct($context);
     }
 
     /**
-     * Return the widget options for the Page Builder chooser.
-     *
-     * @return \Magento\Framework\Controller\Result\Json
+     * The widgets the CMS Widget element can insert, as JSON
      */
     public function execute()
     {
@@ -42,19 +40,11 @@ class Metadata extends \Magento\Backend\App\AbstractAction
     /**
      * Return array of available widgets based on configuration
      *
-     * @return array
+     * @return list<array<string, mixed>>
      */
     protected function getAvailableWidgets(): array
     {
-        $result = [];
-        $allWidgets = $this->widgetFactory->create()->getWidgetsArray();
-        $skipped = $this->getSkippedWidgets();
-        foreach ($allWidgets as $widget) {
-            if (is_array($skipped) && in_array($widget['type'], $skipped)) {
-                continue;
-            }
-            $result[] = $widget;
-        }
+        $result = array_values($this->widgetFactory->create()->getWidgetsArray());
         array_unshift($result, [
             'type' => '',
             'code' => '',
@@ -63,15 +53,5 @@ class Metadata extends \Magento\Backend\App\AbstractAction
         ]);
 
         return $result;
-    }
-
-    /**
-     * Return array of widgets disabled for selection
-     *
-     * @return ?array
-     */
-    protected function getSkippedWidgets(): ?array
-    {
-        return $this->registry->registry('skip_widgets');
     }
 }

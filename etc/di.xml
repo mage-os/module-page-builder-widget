@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <preference for="Magento\Widget\Model\Config\Converter"
-                type="MageOS\PageBuilderWidget\Model\Config\Converter" />
+    <!-- the preview options of a widget are the data of its hidden "pagebuilder_preview" block parameter: merged by
+         item name at every level, so another module's widget.xml can add or change a single option -->
     <type name="Magento\Widget\Model\Config\Reader">
         <arguments>
             <argument name="idAttributes" xsi:type="array">
@@ -11,10 +11,17 @@
                 <item name="/widgets/widget/parameters/parameter/options/option" xsi:type="string">name</item>
                 <item name="/widgets/widget/containers/container" xsi:type="string">name</item>
                 <item name="/widgets/widget/containers/container/template" xsi:type="string">name</item>
-                <item name="/widgets/widget/previewTemplates/previewTemplate" xsi:type="string">name</item>
+                <item name="/widgets/widget/parameters/parameter/block/data(/item)+" xsi:type="string">name</item>
             </argument>
         </arguments>
     </type>
+    <!-- 1.x widget.xml files with previewTemplates, previewBlock, ...: removed before Magento reads them (deprecated,
+         to be removed in a later major version) -->
+    <type name="Magento\Widget\Model\Config\FileResolver">
+        <plugin name="mageos-pagebuilderwidget-remove-legacy-preview-nodes"
+                type="MageOS\PageBuilderWidget\Plugin\Model\Config\RemoveLegacyPreviewNodes" sortOrder="10"/>
+    </type>
+    <!-- old content may still carry content_settings until it is saved again -->
     <virtualType name="DefaultWYSIWYGValidator">
         <arguments>
             <argument name="allowedAttributes" xsi:type="array">
@@ -22,8 +29,4 @@
             </argument>
         </arguments>
     </virtualType>
-    <type name="Magento\Widget\Model\Config\SchemaLocator">
-        <plugin name="update-module-widget-schema-locator"
-                type="MageOS\PageBuilderWidget\Plugin\Model\Config\SchemaLocator" sortOrder="10"/>
-    </type>
 </config>

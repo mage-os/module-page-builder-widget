@@ -1,202 +1,103 @@
-/**
- * Copyright © MageOS. All rights reserved.
- * See LICENSE for license details.
- */
-
 /* eslint-disable max-nested-callbacks */
 define([
-    'squire',
-    'jquery'
-], function (Squire, $) {
+    'jquery',
+    'MageOS_PageBuilderWidget/js/form/element/widget-builder'
+], function ($, WidgetBuilder) {
     'use strict';
 
     describe('MageOS_PageBuilderWidget/js/form/element/widget-builder', function () {
-        var injector = new Squire(),
-            mocks = {
-                'Magento_PageBuilder/js/config': {
-                    getConfig: jasmine.createSpy('getConfig').and.returnValue({})
-                }
-            },
-            serializeElements,
-            widgetBuilder,
-            registry,
-            ajax,
-            $form;
+        var builder = WidgetBuilder.prototype;
 
-        /**
-         * Serialize every control of the fixture form, in document order.
-         *
-         * @param {String} html
-         * @returns {Object}
-         */
-        function serialize(html) {
-            $form.html(html);
-
-            return serializeElements($form[0].elements);
-        }
-
-        beforeAll(function (done) {
-            injector.mock(mocks);
-            injector.require([
-                'MageOS_PageBuilderWidget/js/form/element/widget-builder',
-                'uiRegistry',
-                'jquery'
-            ], function (WidgetBuilder, uiRegistry, jQuery) {
-                serializeElements = WidgetBuilder.prototype.serializeElements;
-                widgetBuilder = WidgetBuilder.prototype;
-                registry = uiRegistry;
-                ajax = jQuery;
-                done();
-            });
-        });
-
-        afterAll(function () {
-            injector.clean();
-            injector.remove();
-        });
-
-        beforeEach(function () {
-            $form = $('<form></form>').appendTo(document.body);
-        });
-
-        afterEach(function () {
-            $form.remove();
-        });
-
-        describe('"renderWidgetBuilder" method', function () {
-            var form;
-
-            /**
-             * Open the form of a saved widget with the given content_settings value.
-             *
-             * @param {*} contentSettings
-             */
-            function open(contentSettings) {
-                registry.set('widget_form.content_settings', {
-                    value: function () {
-                        return contentSettings;
-                    }
-                });
-                form = {
-                    parentName: 'widget_form',
-                    requestData: {
-                        data: {}
-                    },
-                    value: function () {
-                        return '{{widget type="Vendor\\Module\\Block\\Widget"}}';
-                    },
-                    getContentSettings: widgetBuilder.getContentSettings,
-                    renderWidgetSelect: jasmine.createSpy('renderWidgetSelect')
-                };
-                widgetBuilder.renderWidgetBuilder.call(form);
-            }
-
-            beforeEach(function () {
-                spyOn(ajax, 'ajax').and.returnValue(ajax.Deferred());
-            });
-
-            afterEach(function () {
-                registry.remove('widget_form.content_settings');
-            });
-
-            [undefined, null, '', 'null', '{"code":"new_pro', '{}'].forEach(function (contentSettings) {
-                it('Offers the widget list for content_settings ' + JSON.stringify(contentSettings), function () {
-                    open(contentSettings);
-
-                    expect(form.renderWidgetSelect).toHaveBeenCalledWith();
-                    expect(ajax.ajax).not.toHaveBeenCalled();
+        describe('"parseDirective" method', function () {
+            it('reads the widget type and the values', function () {
+                expect(builder.parseDirective('{{widget type="Vendor\\Module\\Block\\Widget" title="A" text="a%0Ab"}}')).toEqual({
+                    'widget_type': 'Vendor\\Module\\Block\\Widget',
+                    values: {type: 'Vendor\\Module\\Block\\Widget', title: 'A', text: 'a\nb'}
                 });
             });
 
-            it('Loads the saved widget when content_settings is valid', function () {
-                open('{"code":"new_products","data":"{\\"values\\":{}}"}');
+            it('keeps the text of version 1.x as it was entered', function () {
+                var values = builder.parseDirective(
+                    '{{widget type="A\\B" title="100%25" text="%7Bx%7D" pagebuilder_widget_directive="1"}}'
+                ).values;
 
-                expect(form.renderWidgetSelect).toHaveBeenCalledWith('new_products');
-                expect(ajax.ajax.calls.mostRecent().args[1].data.widget).toBe('{"values":{}}');
+                expect(values.title).toBe('100%25');
+                expect(values.text).toBe('{x}');
+            });
+
+            it('gives no type for an empty element', function () {
+                expect(builder.parseDirective('').widget_type).toBe('');
+                expect(builder.parseDirective(undefined).widget_type).toBe('');
             });
         });
 
         describe('"serializeElements" method', function () {
-            it('Keeps the last value when two scalar fields share a name', function () {
+            var $form;
+
+            /**
+             * @param {String} html
+             * @returns {Object} the values of every field of the form, in document order
+             */
+            function serialize(html) {
+                $form.html(html);
+
+                return builder.serializeElements($form.find(':input').get());
+            }
+
+            beforeEach(function () {
+                $form = $('<form></form>').appendTo(document.body);
+            });
+
+            afterEach(function () {
+                $form.remove();
+            });
+
+            it('keeps the last value when two fields share a name', function () {
                 expect(serialize(
                     '<input type="hidden" name="parameters[show_pager]" value="0">' +
                     '<select name="parameters[show_pager]">' +
-                    '<option value="0">No</option><option value="1" selected>Yes</option>' +
-                    '</select>'
-                )).toEqual({
-                    'parameters[show_pager]': '1'
-                });
+                    '<option value="0">No</option><option value="1" selected>Yes</option></select>'
+                )).toEqual({'parameters[show_pager]': '1'});
             });
 
-            it('Uses a checked checkbox value and falls back to its hidden default when unchecked', function () {
+            it('uses a checked checkbox, and its hidden default when it is not checked', function () {
                 expect(serialize(
-                    '<input type="hidden" name="parameters[checked]" value="0">' +
-                    '<input type="checkbox" name="parameters[checked]" value="1" checked>' +
-                    '<input type="hidden" name="parameters[unchecked]" value="0">' +
-                    '<input type="checkbox" name="parameters[unchecked]" value="1">'
-                )).toEqual({
-                    'parameters[checked]': '1',
-                    'parameters[unchecked]': '0'
-                });
+                    '<input type="hidden" name="parameters[on]" value="0">' +
+                    '<input type="checkbox" name="parameters[on]" value="1" checked>' +
+                    '<input type="hidden" name="parameters[off]" value="0">' +
+                    '<input type="checkbox" name="parameters[off]" value="1">'
+                )).toEqual({'parameters[on]': '1', 'parameters[off]': '0'});
             });
 
-            it('Collects every selected option of a "[]" multiselect into a list', function () {
+            it('collects a multiselect into a list, which replaces a single value of the same name', function () {
                 expect(serialize(
-                    '<select multiple name="parameters[colors][]">' +
-                    '<option value="red" selected>Red</option>' +
-                    '<option value="green">Green</option>' +
-                    '<option value="blue" selected>Blue</option>' +
-                    '</select>'
-                )).toEqual({
-                    'parameters[colors]': ['red', 'blue']
-                });
+                    '<input type="hidden" name="parameters[flags]" value="all">' +
+                    '<select multiple name="parameters[flags][]">' +
+                    '<option value="red">Red</option><option value="mint" selected>Mint</option>' +
+                    '<option value="blue" selected>Blue</option></select>'
+                )).toEqual({'parameters[flags]': ['mint', 'blue']});
             });
 
-            it('Replaces a preceding hidden default instead of concatenating the list into it', function () {
-                expect(serialize(
-                    '<input type="hidden" name="parameters[colors]" value="default">' +
-                    '<select multiple name="parameters[colors][]">' +
-                    '<option value="red" selected>Red</option>' +
-                    '<option value="blue" selected>Blue</option>' +
-                    '</select>'
-                )).toEqual({
-                    'parameters[colors]': ['red', 'blue']
-                });
-            });
-
-            it('Skips controls disabled directly or by an enclosing fieldset', function () {
+            it('leaves out disabled fields, also those in a disabled fieldset', function () {
                 expect(serialize(
                     '<input name="parameters[disabled]" value="a" disabled>' +
-                    '<fieldset disabled>' +
-                    '<legend><input name="parameters[in_legend]" value="b"></legend>' +
-                    '<input name="parameters[in_fieldset]" value="c">' +
-                    '</fieldset>' +
+                    '<fieldset disabled><legend><input name="parameters[legend]" value="b"></legend>' +
+                    '<input name="parameters[fieldset]" value="c"></fieldset>' +
                     '<input name="parameters[enabled]" value="d">'
-                )).toEqual({
-                    'parameters[in_legend]': 'b',
-                    'parameters[enabled]': 'd'
-                });
+                )).toEqual({'parameters[legend]': 'b', 'parameters[enabled]': 'd'});
             });
 
-            it('Skips file, submit, button, reset and image inputs', function () {
+            it('leaves out files and buttons', function () {
                 expect(serialize(
-                    '<input type="file" name="parameters[file]">' +
-                    '<input type="submit" name="parameters[submit]" value="s">' +
-                    '<input type="button" name="parameters[button]" value="b">' +
-                    '<input type="reset" name="parameters[reset]" value="r">' +
-                    '<input type="image" name="parameters[image]" alt="i">' +
+                    '<input type="file" name="parameters[file]"><input type="submit" name="parameters[submit]" value="s">' +
+                    '<input type="button" name="parameters[button]" value="b"><button name="parameters[b]">b</button>' +
+                    '<input type="reset" name="parameters[reset]" value="r"><input type="image" name="parameters[image]" alt="i">' +
                     '<input name="parameters[text]" value="t">'
-                )).toEqual({
-                    'parameters[text]': 't'
-                });
+                )).toEqual({'parameters[text]': 't'});
             });
 
-            it('Serializes fields without an id', function () {
-                expect(serialize(
-                    '<input name="parameters[no_id]" value="kept">'
-                )).toEqual({
-                    'parameters[no_id]': 'kept'
-                });
+            it('keeps line breaks as they were entered', function () {
+                expect(serialize('<textarea name="parameters[text]">a\nb</textarea>')).toEqual({'parameters[text]': 'a\nb'});
             });
         });
     });

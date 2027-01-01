@@ -1,0 +1,24 @@
+/*
+ * Default rules of the Page Builder widget previews. Previews show the widget's markup without running its scripts,
+ * so these rules show the state a visitor sees first.
+ */
+html,
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Alpine.js: parts hidden until Alpine starts */
+[x-cloak] {
+    display: none !important;
+}
+
+/* sliders that are started by a script: only the first slide */
+.splide__list > .splide__slide ~ .splide__slide,
+.glide__slides > .glide__slide ~ .glide__slide,
+.swiper-wrapper > .swiper-slide ~ .swiper-slide,
+.slick-slider:not(.slick-initialized) > * ~ * {
+    display: none !important;
+}

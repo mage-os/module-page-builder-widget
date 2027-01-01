@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/graycoreio/github-actions-magento2/main/resolve-check-config/check-extension.schema.json",
+  "jobs": {
+    "phpstan": true,
+    "unit-test-extension": true,
+    "integration_test": true
+  }
+}
