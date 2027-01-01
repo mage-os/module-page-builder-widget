@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
-use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAuthorization;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface as HttpPostActionInterface;
 use Magento\Framework\App\Request\Http as HttpRequest;
@@ -20,9 +19,7 @@ use MageOS\PageBuilderWidget\Model\Preview\PreviewOptions;
 
 class Build extends \Magento\Backend\App\Action implements HttpPostActionInterface
 {
-    use WidgetElementAuthorization;
-
-    public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
+    public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
 
     public const SCRIPT_REPLACE_REGEX = '#<script\b[^>]*>.*?</script>#is';
 

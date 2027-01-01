@@ -27,7 +27,6 @@
 "The storefront could not be reached.","The storefront could not be reached."
 "The storefront gave no answer in time.","The storefront gave no answer in time."
 "The storefront answered with HTTP %1.","The storefront answered with HTTP %1."
-"Page Builder CMS Widget element","Page Builder CMS Widget element"
 "Page Builder CMS Widget","Page Builder CMS Widget"
 "Storefront URL for Widget Previews","Storefront URL for Widget Previews"
 "The admin asks the storefront to render the widget previews, at the store view's secure base URL. Leave empty unless this server can't reach its own public URL (load balancer, firewall, TLS ending elsewhere): enter the URL this server reaches the storefront at, for example <code>http://127.0.0.1</code> or <code>http://web</code>. The request then carries the public host name and scheme as headers.","The admin asks the storefront to render the widget previews, at the store view's secure base URL. Leave empty unless this server can't reach its own public URL (load balancer, firewall, TLS ending elsewhere): enter the URL this server reaches the storefront at, for example <code>http://127.0.0.1</code> or <code>http://web</code>. The request then carries the public host name and scheme as headers."

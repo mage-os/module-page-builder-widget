@@ -15,6 +15,7 @@ use Magento\Framework\Data\Form\FormKey;
 use Magento\Store\Model\App\Emulation;
 use Magento\TestFramework\TestCase\AbstractBackendController;
 use Magento\User\Model\User;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The admin controllers of the CMS Widget element: widget list, building the directive, previews, permissions.
@@ -39,9 +40,26 @@ class WidgetElementTest extends AbstractBackendController
     }
 
     /**
-     * Test the form values become a directive that renders them unchanged on the storefront
+     * Values provider
+     *
+     * @return array<string, array{string}>
      */
-    public function testTheFormBecomesADirectiveThatKeepsTheValues(): void
+    public static function valuesProvider(): array
+    {
+        return [
+            'quotes and braces' => ['Tom & "Jerry" {braces} 100%'],
+            'percent sequences' => ['Sale %41 off 100%25'],
+        ];
+    }
+
+    /**
+     * Test the form values become a directive that renders them unchanged on the storefront
+     *
+     * @param string $anchorText
+     * @dataProvider valuesProvider
+     */
+    #[DataProvider('valuesProvider')]
+    public function testTheFormBecomesADirectiveThatKeepsTheValues(string $anchorText): void
     {
         // Created here: Magento's CMS page data fixture only exists from 2.4.9 (the class's DB isolation removes it)
         $page = $this->get(PageInterfaceFactory::class)->create();
@@ -49,7 +67,6 @@ class WidgetElementTest extends AbstractBackendController
         $page->setData('stores', [0]);
         $page = $this->get(PageRepositoryInterface::class)->save($page);
         $this->assertInstanceOf(PageInterface::class, $page);
-        $anchorText = 'Tom & "Jerry" {braces} 100%';
 
         $result = $this->postJson('build', [
             'widget_type' => 'Magento\Cms\Block\Widget\Page\Link',
@@ -103,23 +120,11 @@ class WidgetElementTest extends AbstractBackendController
     }
 
     /**
-     * Test the widget instance permission is enough for the element (roles created before 2.0)
+     * Test the element is refused without Content > Widgets
      */
-    public function testTheWidgetInstancePermissionIsEnough(): void
+    public function testTheElementIsRefusedWithoutContentWidgets(): void
     {
-        $this->denyResources(['MageOS_PageBuilderWidget::widget']);
-
-        $this->postJson('metadata', []);
-
-        $this->assertSame(200, $this->httpResponse()->getHttpResponseCode());
-    }
-
-    /**
-     * Test the element is refused without both of its permissions
-     */
-    public function testTheElementIsRefusedWithoutItsPermissions(): void
-    {
-        $this->denyResources(['MageOS_PageBuilderWidget::widget', 'Magento_Widget::widget_instance']);
+        $this->denyResources(['Magento_Widget::widget_instance']);
 
         $this->dispatchPost('metadata', []);
 

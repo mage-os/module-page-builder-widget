@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
 use Magento\Widget\Controller\Adminhtml\Widget\LoadOptions;
-use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAuthorization;
 
 /**
  * The options form of a widget for the CMS Widget element: Magento's admin/widget/loadOptions (same layout, see
@@ -12,7 +11,5 @@ use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAutho
  */
 class Options extends LoadOptions
 {
-    use WidgetElementAuthorization;
-
-    public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
+    public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
 }

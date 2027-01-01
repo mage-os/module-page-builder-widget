@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\Widget;
 
-use MageOS\PageBuilderWidget\Controller\Adminhtml\ContentType\WidgetElementAuthorization;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\ResultFactory;
@@ -14,9 +13,7 @@ use Magento\Widget\Model\WidgetFactory;
  */
 class Metadata extends \Magento\Backend\App\AbstractAction implements HttpPostActionInterface
 {
-    use WidgetElementAuthorization;
-
-    public const ADMIN_RESOURCE = 'MageOS_PageBuilderWidget::widget';
+    public const ADMIN_RESOURCE = 'Magento_Widget::widget_instance';
 
     /**
      * Constructor

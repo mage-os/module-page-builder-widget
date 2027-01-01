@@ -27,7 +27,6 @@
 "The storefront could not be reached.","Impossibile raggiungere il negozio."
 "The storefront gave no answer in time.","Il negozio non ha risposto in tempo."
 "The storefront answered with HTTP %1.","Il negozio ha risposto con HTTP %1."
-"Page Builder CMS Widget element","Elemento Widget CMS di Page Builder"
 "Page Builder CMS Widget","Widget CMS di Page Builder"
 "Storefront URL for Widget Previews","URL del negozio per le anteprime dei widget"
 "The admin asks the storefront to render the widget previews, at the store view's secure base URL. Leave empty unless this server can't reach its own public URL (load balancer, firewall, TLS ending elsewhere): enter the URL this server reaches the storefront at, for example <code>http://127.0.0.1</code> or <code>http://web</code>. The request then carries the public host name and scheme as headers.","L'admin chiede al negozio di generare le anteprime dei widget all'URL di base sicuro della vista negozio. Lascia vuoto a meno che questo server non riesca a raggiungere il proprio URL pubblico (load balancer, firewall, TLS terminato altrove): inserisci l'URL con cui questo server raggiunge il negozio, ad esempio <code>http://127.0.0.1</code> o <code>http://web</code>. La richiesta porta allora il nome host e lo schema pubblici come intestazioni."
