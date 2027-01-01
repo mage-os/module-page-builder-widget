@@ -14,4 +14,12 @@
         <plugin name="mageos-pagebuilderwidget-prepare-widget-elements"
                 type="MageOS\PageBuilderWidget\Plugin\PrepareWidgetElements" sortOrder="10"/>
     </type>
+    <!-- the admin's preview requests are no visits of the storefront -->
+    <type name="Magento\Customer\Model\Visitor">
+        <arguments>
+            <argument name="ignores" xsi:type="array">
+                <item name="pagebuilderwidget" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

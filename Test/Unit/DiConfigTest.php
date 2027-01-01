@@ -42,6 +42,22 @@ class DiConfigTest extends TestCase
     }
 
     /**
+     * Test preview requests are not counted as visitors of the storefront
+     */
+    public function testPreviewRequestsAreNotCountedAsVisitors(): void
+    {
+        $frontend = new DOMDocument();
+        $frontend->load(dirname(__DIR__, 2) . '/etc/frontend/di.xml');
+        $ignored = (new DOMXPath($frontend))->evaluate(
+            'string(//type[@name="Magento\Customer\Model\Visitor"]//argument[@name="ignores"]/item/@name)'
+        );
+        $routes = new DOMDocument();
+        $routes->load(dirname(__DIR__, 2) . '/etc/frontend/routes.xml');
+
+        $this->assertSame((new DOMXPath($routes))->evaluate('string(//route/@id)'), $ignored);
+    }
+
+    /**
      * Test preview options merge by item name
      */
     public function testPreviewOptionsMergeByItemName(): void
