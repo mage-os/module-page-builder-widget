@@ -36,6 +36,8 @@ working.
   url-encoded when a widget is saved. Widget blocks receive them decoded, as before; code that parses the stored
   content itself must url-decode such values. Text with a `%` sequence saved by 1.x (`100%25`) was always shown decoded on
   the storefront (`100%`): once the element is saved again, the storefront shows it as the form does.
+  A single word with a sequence like `%0A` or `%25` (`Promo%0Acode`) inserted with Magento's own "Insert Widget" is shown
+  decoded in the form: check it before saving (README, "Values Magento's directive parser would change").
 - **Previews need the storefront:** the admin calls the storefront to render previews. If the server can't reach its
   own public URL, set "Storefront URL for Widget Previews" (new setting, see the README).
 - **Permissions:** the CMS Widget element has its own ACL resource "Page Builder CMS Widget element"

@@ -73,6 +73,12 @@ writes the quotes of a value as `\"` while the content is edited, so a value wit
 dialog stored it cut. The module reads the values itself (a mixin of `mage/adminhtml/wysiwyg/widget`) and decodes the
 url-encoded ones, so the form shows them as entered.
 
+**Known limit when upgrading from 1.x:** some old text looks exactly like a value the module encoded. This is text
+inserted with Magento's own "Insert Widget" that is a single word (letters, digits, `-`, `_`, `.`, `~`) with a literal
+`%0A`, `%0D`, `%25`, `%5C`, `%7B` or `%7D` in it, such as `Promo%0Acode` or `50%25`. The form shows it decoded, as the
+storefront always did, and saving the widget stores it that way: check such a value before you save. CMS Widget
+elements saved by 1.x are recognised, except for single words with `%7B` or `%7D`.
+
 ### Stage previews
 
 The stage shows each CMS Widget element as the storefront renders it: the widget's own template, the theme's styles,
