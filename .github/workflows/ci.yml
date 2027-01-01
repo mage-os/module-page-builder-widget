@@ -22,7 +22,7 @@ jobs:
       matrix: ${{ steps.without-minimal.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: graycoreio/github-actions-magento2/supported-version@2fe566d574daf91fe6e27612a3621b338301e8e2 # v9.4.1
+      - uses: graycoreio/github-actions-magento2/supported-version@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
         id: supported-version
         with:
           project: ecosystem
@@ -46,7 +46,7 @@ jobs:
       matrix: ${{ steps.lowest.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: graycoreio/github-actions-magento2/supported-version@2fe566d574daf91fe6e27612a3621b338301e8e2 # v9.4.1
+      - uses: graycoreio/github-actions-magento2/supported-version@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
         id: supported-version
         with:
           project: magento-open-source
@@ -61,7 +61,7 @@ jobs:
 
   check-extension:
     needs: compute_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@2fe566d574daf91fe6e27612a3621b338301e8e2 # v9.4.1
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
     with:
       matrix: ${{ needs.compute_matrix.outputs.matrix }}
       # cache-backend-file 1.4.9 (2026-12-10) warns about missing tag files, which the integration test
@@ -70,7 +70,7 @@ jobs:
 
   check-extension-lowest:
     needs: compute_lowest_matrix
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@2fe566d574daf91fe6e27612a3621b338301e8e2 # v9.4.1
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@4259e867a0ff9ebd6cb8bd9000c72ef8eb73c4c2 # v10.0.1
     with:
       matrix: ${{ needs.compute_lowest_matrix.outputs.matrix }}
       # See check-extension above
