@@ -266,6 +266,24 @@ class BuildTest extends TestCase
     }
 
     /**
+     * Test a select without options is sanitized like a text parameter
+     */
+    public function testSelectWithoutOptionsSanitizesThePostedValue(): void
+    {
+        $config = $this->optionConfig(['type' => 'select', 'values' => [], 'source_model' => self::SOURCE_MODEL]);
+        $this->sourceOptions = [];
+
+        $this->assertSame(
+            'safe',
+            $this->build->sanitizeWidgetParams(['option' => '<script>alert(1)</script>safe'], $config)['option']
+        );
+        $this->assertSame(
+            '',
+            $this->build->sanitizeWidgetParams(['option' => ['a' => ['b' => '1']]], $config)['option']
+        );
+    }
+
+    /**
      * Widget config with one parameter "option"
      *
      * @param array<string, mixed> $paramConfig

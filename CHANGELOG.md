@@ -167,6 +167,7 @@ working.
   for catalog attributes too (`Plugin\PrepareWidgetElements` on `Magento\Catalog\Helper\Output`).
 - A removed CMS Widget element still requested its preview on every store view switch of the stage.
 - Values of multiselect parameters (lists) were not escaped like the other parameter values.
+- The value of a select without options was saved as it was posted; it is sanitized like a text value now.
 - The widget form script: the "-- Please Select --" text was used as an option value, the type list and the options
   form called each other, an implicit Prototype global was used; it is now one flow (load the types, select the type
   of the directive, load its form once).
