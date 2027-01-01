@@ -9,6 +9,10 @@ A major version: the stage previews are rendered by the storefront, and Magento'
 Custom preview templates and preview settings need changes (see "Upgrading from 1.x"). Content saved by 1.x keeps
 working.
 ### Upgrading from 1.x
+- **Make a backup of the database before you upgrade.** Content saved by 2.0 must not be edited with 1.5.0 or older again:
+  Page Builder then shows the whole page, block or description as one HTML Code element, and saving it stores that, without
+  its Page Builder structure. To go back to 1.x, also restore the content from the backup (`cms_page`, `cms_block`, product
+  and category descriptions).
 - **Preview options move into the widget's parameters.** The module no longer replaces Magento's widget schema (XSD)
   and widget config converter, so `<previewTemplates>`, `<previewBlock>`, `<previewBlockArguments>`, `<previewCss>`
   and `<previewJs>` and the schema `urn:magento:module:MageOS_PageBuilderWidget:etc/widget.xsd` are gone. Declare the
@@ -40,9 +44,8 @@ working.
   decoded in the form: check it before saving (README, "Values Magento's directive parser would change").
 - **Previews need the storefront:** the admin calls the storefront to render previews. If the server can't reach its
   own public URL, set "Storefront URL for Widget Previews" (new setting, see the README).
-- **Permissions:** the CMS Widget element has its own ACL resource "Page Builder CMS Widget element"
-  (`MageOS_PageBuilderWidget::widget`, under Content > Elements); Content > Widgets keeps working. The options form is
-  loaded from `pagebuilderwidget/contenttype_widget/options` instead of Magento's `admin/widget/loadOptions`.
+- **Options form:** it is loaded from `pagebuilderwidget/contenttype_widget/options` instead of Magento's
+  `admin/widget/loadOptions`. The permission stays Content > Widgets (`Magento_Widget::widget_instance`).
 - **Removed classes:** the URL providers `WidgetDataUrl`, `WidgetFormUrl` and `WidgetSaveFormUrl` (now one
   `Model\Config\ContentType\AdditionalData\Provider\RouteUrl` with virtual types), `Component\Form\WidgetData`
   (unused), `Plugin\WidgetContentSettingsCleanup` (now `Plugin\PrepareWidgetElements`). `Metadata` no longer takes a
@@ -50,8 +53,10 @@ working.
 - **Directives:** the `pagebuilder_widget_directive="1"` parameter is no longer written into every directive (nothing
   read it); content saved before keeps it, harmlessly. The Build response has no `widgetData` key any more (it was a
   copy of `widgetDeclaration`).
-- `etc/module.xml` no longer loads after `Magento_Catalog`, `Magento_CatalogWidget` and `Magento_Wishlist` (only the
-  removed admin preview templates needed them); `composer.json` now lists `magento/framework`, `magento/module-backend`
+- The thumbnails of templates saved with "Save as Template" show an empty box for CMS Widget elements. The templates
+  themselves are saved completely.
+- `etc/module.xml` no longer loads after `Magento_CatalogWidget` and `Magento_Wishlist` (only the removed admin
+  preview templates needed them); `composer.json` now lists `magento/framework`, `magento/module-backend`
   and `magento/module-ui`.
 - Deploy the admin static content after upgrading: the module's admin styles are now compiled (`_module.less`).
 - **Requires Magento 2.4.7 or later (or the Mage-OS releases based on it) and PHP 8.2 or later**: the Magento modules
@@ -100,9 +105,8 @@ working.
   dialog: they stayed empty. The widget can't be saved meanwhile.
 - The stage header wraps on narrower screens, so the template buttons do not cover the controls added to it.
 - Translations: `i18n/en_US.csv` and `i18n/it_IT.csv` (Italian) for the CMS Widget element, its previews, the
-  settings and the ACL resource.
-- ACL resource `MageOS_PageBuilderWidget::widget` for the CMS Widget element, and a README section on the security of
-  preview scripts (`js` option).
+  settings.
+- A README section on the security of preview scripts (`js` option).
 - Setting "Storefront URL for Widget Previews" for servers that can't reach their own public URL, and a timeout setting
   ("Widget Preview Timeout (seconds)").
 - The Storefront URL for Widget Previews only accepts `http://` and `https://` URLs with a host name (no user name,
@@ -111,11 +115,17 @@ working.
 - `SECURITY.md` (report vulnerabilities to security@mage-os.org or through GitHub's private vulnerability
   reporting), `phpstan.neon` (level 8), `phpunit.xml.dist`, `phpcs.xml.dist` and `require-dev` for running the checks
   in the module folder.
+- JavaScript tests (`Test/Js`, Jasmine) for the widget form, the values of directives and the previews.
 - Integration tests (`Test/Integration`) for the CMS Widget element's controllers, the signed storefront preview and
   the module's wiring.
 - README sections "Compatibility", "Configuration", "Troubleshooting", "Tests" and "Security".
 
 ### Fixed
+- Editors without Content > Widgets got "A technical problem with the server created an error" on every page with a CMS
+  Widget element. Only the element says now that they may not preview widgets.
+- "Preview widgets as" stayed as it was when the store views of the page or block were changed while editing: it is
+  read again each time the stage is opened.
+- Each preview request was counted as a visitor of the storefront (`customer_visitor`).
 - Security: the preview of a widget with preview `js` ran its scripts, and any inline script in the widget's HTML, with
   the admin's origin and session. Its iframe now has an origin of its own (`sandbox="allow-scripts"`) and is sized by
   messages. A preview script can no longer use `localStorage`, `sessionStorage` or cookies.

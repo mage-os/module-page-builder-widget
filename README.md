@@ -41,7 +41,6 @@ of the store view being previewed.
   element and with the editor's "Insert Widget" button.
 - **Widgets in catalog descriptions**: CMS Widget elements in product and category descriptions render on the
   storefront and through GraphQL.
-- **Own permission**: Content > Elements > Page Builder CMS Widget element.
 
 ## 🔌 How it works
 
@@ -107,6 +106,9 @@ the store view's language, currency and URLs. Hyvä and Luma (and other themes) 
 - **No scripts.** Preview iframes don't run scripts, so they show what a visitor sees before the page's scripts run.
   A few default rules (`MageOS_PageBuilderWidget::css/preview.css`) show only the first slide of common sliders and
   hide Alpine's `x-cloak` parts. A widget that shows nothing without its scripts gets a note instead of an empty box.
+- **Not in template thumbnails.** The thumbnail of Page Builder's "Save as Template" shows an empty box for a CMS Widget
+  element: the library Page Builder takes that picture with can't draw the previews. The template itself is saved
+  completely, and applying it shows the widgets as usual.
 - **Store view.** CMS pages and blocks get a "Preview widgets as" selector in the stage toolbar (when they have CMS
   Widget elements and more than one store view to choose from): the store views the page or block is assigned to,
   by default the default store view. It only changes how previews look, never which store view is edited or what is
@@ -195,10 +197,9 @@ check a preview.
 
 ### Permissions
 
-The CMS Widget element (widget types, options form, previews) needs **Content > Elements > Page Builder CMS Widget
-element** (`MageOS_PageBuilderWidget::widget`) or **Content > Elements > Widgets** (`Magento_Widget::widget_instance`,
-the only one before 2.0, so existing roles keep working). Choosers inside a widget's form (Magento's product or page
-chooser, for example) keep their own permission, usually Content > Widgets.
+The CMS Widget element (widget types, options form, previews) needs **Content > Elements > Widgets**
+(`Magento_Widget::widget_instance`), as in 1.x. Without it, the element shows a note
+instead of its preview, and newer versions of Page Builder (Magento 2.4.9) don't open the editor at all.
 
 ## ✅ Compatibility
 
@@ -224,6 +225,13 @@ CI.
     bin/magento setup:upgrade
     ```
 
+### Upgrading from 1.x
+
+Make a backup of the database first, and read "Upgrading from 1.x" in the [CHANGELOG](CHANGELOG.md).
+
+**Going back to 1.x damages content saved by 2.0:** 1.5.0 and older show such a page, block or description as one HTML Code
+element, and saving it stores that. When you go back, also restore the content from the backup.
+
 ## ⚙️ Configuration
 
 **Stores > Configuration > General > Content Management > Page Builder CMS Widget** (default scope only):
@@ -245,13 +253,16 @@ and, for a widget that fails, `var/log/exception.log` (`MageOS_PageBuilderWidget
   is too slow or stops the page with a fatal error. The other widgets of the stage are asked for without it; the log
   has its directive.
 - **"The storefront answered with HTTP 403"**: the storefront refused the signed request. The servers must share the
-  same `crypt/key` in `app/etc/env.php` and the same cache backend, and their clocks must not differ by more than 60
-  seconds.
+  same `crypt/key` in `app/etc/env.php` and the same cache backend, and the storefront's clock must not be more than
+  30 seconds behind or 60 seconds ahead of the admin's.
+- **"The storefront answered with HTTP 401"**: the store is behind a password (HTTP Basic auth), as staging sites often
+  are. Allow this server's IP address without the password, or set the Storefront URL for Widget Previews to an address
+  without it, such as the internal one.
 - **"The storefront answered with HTTP 404" or "did not return the previews"**: the request reached something other
   than this Magento's storefront (a different host, a maintenance page, a redirect to another URL). Check the store
   view's secure base URL, or the Storefront URL for Widget Previews.
 - **The CMS Widget element is missing from the Page Builder panel, or shows a permission error**: the admin role needs
-  one of the resources in "Permissions".
+  the resource in "Permissions".
 - **A widget looks unstyled or shows a note instead of its content**: previews don't run scripts; see "Stage previews"
   and [docs/widgets-with-previews.md](docs/widgets-with-previews.md).
 - **"… declares stage preview options as <previewTemplates> …" in the log**: a widget still declares the 1.x preview
@@ -265,6 +276,16 @@ Unit tests are in `Test/Unit`, integration tests in `Test/Integration`. Run them
 ```
 vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist vendor/mage-os/module-page-builder-widget/Test/Unit
 cd dev/tests/integration && ../../../vendor/bin/phpunit ../../../vendor/mage-os/module-page-builder-widget/Test/Integration
+```
+
+JavaScript tests (Jasmine) are in `Test/Js`. CI doesn't run them. Run them with Magento's Jasmine runner, which only
+looks in `dev/tests/js/jasmine/tests`: set up Grunt (`package.json.sample`, `Gruntfile.js.sample`, `npm install`), deploy
+the admin static content, then:
+
+```
+mkdir -p dev/tests/js/jasmine/tests/app/code/MageOS
+ln -s "$PWD/vendor/mage-os/module-page-builder-widget/Test/Js" dev/tests/js/jasmine/tests/app/code/MageOS/PageBuilderWidget
+node_modules/.bin/grunt spec:backend --file="dev/tests/js/jasmine/tests/app/code/MageOS/PageBuilderWidget/**/*.test.js"
 ```
 
 The unit tests also run on their own: `composer install` in the module folder, then `vendor/bin/phpunit` (and

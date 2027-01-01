@@ -34,7 +34,7 @@ What this means for a widget:
 | is any other slider started by a script | all slides are shown as the plain markup lays them out |
 | builds its content in the browser (empty container + JS, Knockout `uiComponent`, AJAX) | empty: the element shows "This widget shows its content with JavaScript only, which does not run in the preview." |
 | renders an empty string for this store view | the element shows "This widget shows no content for the previewed store view." |
-| throws an exception | the element shows "Widget preview not available"; the exception is in the storefront's system log |
+| throws an exception | the element shows "This widget could not be rendered because of an error."; the exception is in the storefront's `var/log/exception.log` |
 
 ## Checklist
 
