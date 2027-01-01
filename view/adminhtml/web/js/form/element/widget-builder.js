@@ -303,30 +303,27 @@ define([
         },
 
         /**
+         * The values a browser would submit: serializeArray() leaves out disabled fields (also those in a disabled
+         * fieldset), buttons, files and unchecked boxes, and gives one entry per selected option of a multiselect.
+         *
          * @param {HTMLElement[]} elements
          * @returns {Object} values by field name; fields named "name[]" give a list
          */
         serializeElements: function (elements) {
             var result = {};
 
-            _.each(elements, function (element) {
-                var value, listKey;
+            _.each($(elements).serializeArray(), function (field) {
+                // serializeArray() writes line breaks as \r\n
+                var value = field.value.replace(/\r\n/g, '\n'),
+                    listKey;
 
-                if (element.disabled || !element.name || element.type === 'file'
-                    || element.type === 'submit' || element.type === 'button'
-                    || (element.type === 'checkbox' || element.type === 'radio') && !element.checked
-                ) {
-                    return;
-                }
-                value = $(element).val();
-                if (value === null || value === undefined) {
-                    return;
-                }
-                if (/\[\]$/.test(element.name)) {
-                    listKey = element.name.slice(0, -2);
-                    result[listKey] = (result[listKey] || []).concat(value);
+                if (/\[\]$/.test(field.name)) {
+                    listKey = field.name.slice(0, -2);
+                    // a single value of the same name before the list is replaced by it
+                    result[listKey] = _.isArray(result[listKey]) ? result[listKey] : [];
+                    result[listKey].push(value);
                 } else {
-                    result[element.name] = value;
+                    result[field.name] = value;
                 }
             });
 
