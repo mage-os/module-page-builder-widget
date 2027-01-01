@@ -63,6 +63,8 @@ define([
             url: context.getConfig().url,
             method: 'POST',
             dataType: 'json',
+            // the element shows the reason: no general error message of the admin
+            error: $.noop,
             data: {
                 'form_key': window.FORM_KEY,
                 'store_id': queue.storeId,
